@@ -1,0 +1,830 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ローカル経理クリーナー — 明細CSV一括仕訳＆副業20万円判定（0円デモ版）</title>
+<style>
+  :root {
+    --bg: #0f172a;
+    --panel: #1e293b;
+    --panel-2: #0b1220;
+    --border: #334155;
+    --text: #f1f5f9;
+    --muted: #94a3b8;
+    --accent: #10b981;
+    --accent-2: #38bdf8;
+    --warn: #f59e0b;
+    --danger: #ef4444;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    font-family: "Meiryo", "Hiragino Kaku Gothic ProN", "Yu Gothic", sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    line-height: 1.55;
+  }
+  header {
+    background: linear-gradient(135deg, #064e3b 0%, #0f172a 60%, #1e3a8a 100%);
+    padding: 20px 24px;
+    border-bottom: 1px solid var(--border);
+  }
+  .header-inner {
+    max-width: 1200px;
+    margin: 0 auto;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+  }
+  h1 { margin: 0; font-size: 20px; }
+  .badge {
+    display: inline-block;
+    padding: 3px 10px;
+    border-radius: 999px;
+    font-size: 12px;
+    font-weight: 700;
+    background: rgba(16, 185, 129, 0.2);
+    color: #6ee7b7;
+    border: 1px solid rgba(16, 185, 129, 0.5);
+  }
+  main {
+    max-width: 1200px;
+    margin: 20px auto;
+    padding: 0 16px 40px;
+    display: grid;
+    gap: 16px;
+  }
+  .card {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 18px;
+  }
+  .card h2 {
+    margin: 0 0 12px;
+    font-size: 16px;
+    color: #e2e8f0;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+  .row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    align-items: center;
+  }
+  .btn {
+    background: var(--accent);
+    color: #022c22;
+    border: none;
+    border-radius: 8px;
+    padding: 8px 14px;
+    font-weight: 700;
+    font-size: 13px;
+    cursor: pointer;
+  }
+  .btn:hover { opacity: 0.9; }
+  .btn-soft {
+    background: #334155;
+    color: #f1f5f9;
+  }
+  .btn-blue {
+    background: var(--accent-2);
+    color: #082f49;
+  }
+  .btn-warn {
+    background: var(--warn);
+    color: #451a03;
+  }
+  .btn-danger-ghost {
+    background: transparent;
+    color: #fca5a5;
+    border: 1px solid #7f1d1d;
+  }
+  .btn-sm { padding: 6px 10px; font-size: 12px; }
+  .dropzone {
+    border: 2px dashed #475569;
+    border-radius: 10px;
+    padding: 20px;
+    text-align: center;
+    background: var(--panel-2);
+    cursor: pointer;
+    transition: border-color 0.2s;
+  }
+  .dropzone.dragover { border-color: var(--accent); background: #064e3b33; }
+  textarea, select, input[type="text"], input[type="number"] {
+    background: var(--panel-2);
+    color: var(--text);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 8px 10px;
+    font-family: inherit;
+    font-size: 13px;
+  }
+  textarea { width: 100%; resize: vertical; }
+  .kpi-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+    gap: 12px;
+  }
+  .kpi {
+    background: var(--panel-2);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 14px;
+  }
+  .kpi-label { font-size: 12px; color: var(--muted); }
+  .kpi-val { font-size: 22px; font-weight: 700; margin-top: 4px; }
+  .meter-wrap {
+    margin-top: 12px;
+    background: var(--panel-2);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 14px;
+  }
+  .meter-bar-bg {
+    height: 16px;
+    background: #334155;
+    border-radius: 999px;
+    overflow: hidden;
+    margin: 8px 0;
+  }
+  .meter-bar-fill {
+    height: 100%;
+    width: 0%;
+    background: linear-gradient(90deg, #10b981, #f59e0b, #ef4444);
+    transition: width 0.3s;
+  }
+  .table-wrap {
+    overflow-x: auto;
+    max-height: 420px;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+  }
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 13px;
+  }
+  th, td {
+    padding: 8px 10px;
+    border-bottom: 1px solid #334155;
+    text-align: left;
+    white-space: nowrap;
+  }
+  th {
+    background: #0b1220;
+    position: sticky;
+    top: 0;
+    z-index: 1;
+    color: #cbd5e1;
+  }
+  tr:hover { background: rgba(56, 189, 248, 0.06); }
+  .tag-review {
+    background: rgba(245, 158, 11, 0.2);
+    color: #fde68a;
+    padding: 2px 6px;
+    border-radius: 4px;
+    font-size: 11px;
+  }
+  .notice {
+    font-size: 12px;
+    color: #cbd5e1;
+    background: rgba(56, 189, 248, 0.1);
+    border-left: 3px solid var(--accent-2);
+    padding: 10px 12px;
+    border-radius: 6px;
+  }
+  .disclaimer {
+    font-size: 12px;
+    color: var(--muted);
+    background: #0b1220;
+    border: 1px solid #334155;
+    border-radius: 10px;
+    padding: 14px;
+  }
+  .hidden { display: none; }
+</style>
+</head>
+<body>
+<!-- WEB_DEMO_TOP_BAR -->
+<div style="background:#020617;border-bottom:1px solid #1e293b;padding:10px 16px;font-family:system-ui,-apple-system,sans-serif;font-size:13px;color:#e2e8f0;display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px;"><div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;"><a href="../index.html" style="color:#38bdf8;text-decoration:none;font-weight:700;">← AI Auto Lab 無料Webツール一覧</a><span style="background:rgba(16,185,129,0.18);color:#6ee7b7;border:1px solid rgba(16,185,129,0.45);padding:2px 9px;border-radius:999px;font-size:11px;font-weight:700;">ログイン不要・外部送信ゼロ（ブラウザ完結）</span></div><div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;"><a href="https://note.com/holy_broom1209/n/ne9f2d8d300ec" target="_blank" rel="noopener" style="color:#cbd5e1;text-decoration:underline;">使い方・解説（note）</a><a href="https://ochioyoutube.booth.pm/items/9352012" target="_blank" rel="noopener" style="background:#f59e0b;color:#1e293b;text-decoration:none;font-weight:700;padding:5px 12px;border-radius:6px;font-size:12px;">Pro完全パック（モニター¥500・通常¥980）</a></div></div>
+
+<header>
+  <div class="header-inner">
+    <div>
+      <h1>ローカル経理クリーナー <span style="font-size:13px;font-weight:500;opacity:0.85;">（0円ローカルデモ版）</span></h1>
+      <div style="font-size:12px;color:#cbd5e1;margin-top:4px;">クレカ・銀行・EC明細CSVをブラウザ内で完結整形｜Shift-JIS文字化け解消・自動仮仕訳・副業20万円判定</div>
+    </div>
+    <div class="row">
+      <span class="badge">外部送信ゼロ・完全オフライン</span>
+    </div>
+  </div>
+</header>
+
+<main>
+  <!-- Step 1: CSV入力 -->
+  <section class="card">
+    <h2>
+      <span>1. 明細CSVを読み込む（Shift-JIS / UTF-8 自動判別）</span>
+      <div class="row">
+        <button type="button" class="btn btn-soft btn-sm" id="btnLoadSample">サンプル明細を読込</button>
+        <button type="button" class="btn btn-danger-ghost btn-sm" id="btnClear">クリア</button>
+      </div>
+    </h2>
+    <div id="dropzone" class="dropzone">
+      <div style="font-size:15px;font-weight:700;">ここにクレカ・銀行・EC明細のCSVファイルをドロップ（複数可）</div>
+      <div style="font-size:12px;color:var(--muted);margin-top:4px;">またはクリックしてファイルを選択｜カード番号・口座番号・氏名を含む列は読み込み時に自動スキップします</div>
+      <input type="file" id="fileInput" accept=".csv,.txt" multiple class="hidden">
+    </div>
+    <div id="statusMsg" class="notice" style="margin-top:10px;">待機中：CSVファイルをドロップするか、「サンプル明細を読込」ボタンで動作を体験できます。</div>
+    <details style="margin-top:10px;">
+      <summary style="cursor:pointer;font-size:13px;color:var(--accent-2);">CSVテキストを直接貼り付ける場合（開く）</summary>
+      <div style="margin-top:8px;">
+        <textarea id="pasteCsv" rows="4" placeholder="日付,摘要,金額,区分&#10;2026/11/05,Amazon.co.jp ビジネス書籍,2420,支出"></textarea>
+        <button type="button" class="btn btn-sm" id="btnParsePaste" style="margin-top:6px;">貼り付けたCSVを読み込む</button>
+      </div>
+    </details>
+  </section>
+
+  <!-- Step 2: 20万円判定＆KPI -->
+  <section class="card">
+    <h2>
+      <span>2. 副業「所得20万円ライン」目安メーター ＆ 集計サマリー</span>
+      <div class="row" style="font-size:12px;color:var(--muted);">
+        <span>手動で追加する副業売上（円）：</span>
+        <input type="number" id="extraIncome" value="0" min="0" step="1000" style="width:120px;">
+      </div>
+    </h2>
+    <div class="kpi-grid">
+      <div class="kpi">
+        <div class="kpi-label">売上・収入合計（対象明細＋手動加算）</div>
+        <div class="kpi-val" id="kpiIncome" style="color:#38bdf8;">¥0</div>
+      </div>
+      <div class="kpi">
+        <div class="kpi-label">経費候補 合計（対象外を除く）</div>
+        <div class="kpi-val" id="kpiExpense" style="color:#f59e0b;">¥0</div>
+      </div>
+      <div class="kpi">
+        <div class="kpi-label">概算 副業所得（収入 − 経費）</div>
+        <div class="kpi-val" id="kpiProfit" style="color:#10b981;">¥0</div>
+      </div>
+      <div class="kpi">
+        <div class="kpi-label">要確認（未分類）件数</div>
+        <div class="kpi-val" id="kpiReview" style="color:#fca5a5;">0件</div>
+      </div>
+    </div>
+    <div class="meter-wrap">
+      <div class="row" style="justify-content:space-between;">
+        <strong id="meterTitle">副業所得 20万円ライン目安：0%</strong>
+        <span id="meterBadge" class="badge">データ未読込</span>
+      </div>
+      <div class="meter-bar-bg"><div class="meter-bar-fill" id="meterFill"></div></div>
+      <div style="font-size:12px;color:var(--muted);" id="meterNote">
+        ※給与所得者の副業所得（収入−必要経費）が年間20万円超の場合、原則として所得税の確定申告が必要です（20万円以下でも住民税申告や医療費控除等との兼ね合いにご注意ください）。
+      </div>
+    </div>
+  </section>
+
+  <!-- Step 3: 仕訳テーブル -->
+  <section class="card">
+    <h2>
+      <span>3. 自動仮仕訳プレビュー（画面上で勘定科目を変更可能）</span>
+      <div class="row">
+        <select id="filterCat">
+          <option value="ALL">すべて表示</option>
+          <option value="要確認">「要確認」のみ表示</option>
+          <option value="EXPENSE">経費候補のみ</option>
+          <option value="売上・収入">売上・収入のみ</option>
+          <option value="対象外（私用）">対象外（私用）のみ</option>
+        </select>
+        <button type="button" class="btn btn-blue btn-sm" id="btnExportCsv">整形済CSVをダウンロード（UTF-8 BOM付）</button>
+      </div>
+    </h2>
+    <!-- PRO_SLOT_EXTRA_TOOLS -->
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>#</th>
+            <th>日付</th>
+            <th>摘要・利用店名（正規化済）</th>
+            <th>金額（円）</th>
+            <th>区分</th>
+            <th>勘定科目（変更可）</th>
+          </tr>
+        </thead>
+        <tbody id="txBody">
+          <tr><td colspan="6" style="text-align:center;color:var(--muted);padding:24px;">明細データがありません</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <!-- Step 4: 科目別集計 ＆ 安全AI質問プロンプト -->
+  <section class="card">
+    <h2>
+      <span>4. 勘定科目別 集計 ＆ 「要確認」だけAIに安全質問するプロンプト生成</span>
+      <div class="row">
+        <button type="button" class="btn btn-warn btn-sm" id="btnGenPrompt">安全AI仕訳プロンプトを生成</button>
+        <button type="button" class="btn btn-soft btn-sm" id="btnCopyPrompt">プロンプトをコピー</button>
+      </div>
+    </h2>
+    <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(320px,1fr));gap:14px;">
+      <div>
+        <div style="font-size:13px;font-weight:700;margin-bottom:6px;">勘定科目別 サマリー</div>
+        <div class="table-wrap" style="max-height:240px;">
+          <table>
+            <thead><tr><th>勘定科目</th><th>件数</th><th>合計金額</th></tr></thead>
+            <tbody id="summaryBody"><tr><td colspan="3" style="color:var(--muted);">集計なし</td></tr></tbody>
+          </table>
+        </div>
+      </div>
+      <div>
+        <div style="font-size:13px;font-weight:700;margin-bottom:6px;">機密列カット済・AI質問プロンプト（ChatGPT / Claude / Gemini 貼付用）</div>
+        <textarea id="aiPromptOut" rows="9" placeholder="「安全AI仕訳プロンプトを生成」を押すと、口座番号・カード番号・個人名を一切含まない『要確認摘要のみ』の質問プロンプトを生成します。"></textarea>
+      </div>
+    </div>
+  </section>
+
+  <!-- PRO_SLOT_DENCHO_TAB -->
+
+  <!-- 免責事項 -->
+  <section class="disclaimer">
+    <strong>【重要・免責事項（税理士法52条に基づくご案内）】</strong><br>
+    ・本ツールはブラウザ内で完全オフライン動作する「一般的なCSVデータ整形・記帳補助および概算集計の目安ツール」であり、外部サーバーへデータを送信しません。<br>
+    ・税理士法に基づく個別の税務相談・税務書類作成を行うものではありません。実際の経費計上の可否、家事按分率、住民税の申告要否、最終的な確定申告書の作成・提出については、必ず国税庁の公式案内、ご利用の会計ソフト、または税理士へご確認ください。
+  </section>
+</main>
+
+<script>
+(function () {
+  "use strict";
+
+  const CATEGORIES = [
+    "通信費",
+    "消耗品費",
+    "旅費交通費",
+    "新聞図書費",
+    "広告宣伝費",
+    "会議費",
+    "支払手数料",
+    "外注工賃",
+    "地代家賃",
+    "水道光熱費",
+    "雑費",
+    "売上・収入",
+    "対象外（私用）",
+    "要確認"
+  ];
+
+  // 機密列（読み込み時に無視するヘッダー名）
+  const SENSITIVE_COL_PATTERNS = [
+    /カード番号/, /口座番号/, /残高/, /契約者/, /名義/, /会員番号/, /生年月日/, /電話番号/, /住所/, /メール/, /email/i, /card/i, /account/i
+  ];
+
+  // 初期キーワード辞書
+  let KEYWORD_RULES = [
+    { cat: "通信費", words: ["NTT", "ドコモ", "DOCOMO", "AU", "KDDI", "ソフトバンク", "SOFTBANK", "楽天モバイル", "NURO", "光回線", "OPENAI", "CHATGPT", "CLAUDE", "ANTHROPIC", "GOOGLE ONE", "CLOUDFLARE", "AWS", "GITHUB", "VERCEL", "ZOOM", "SLACK", "NOTION", "ADOBE", "MICROSOFT", "XSERVER", "お名前.com", "CONOHA"] },
+    { cat: "旅費交通費", words: ["JR", "SUICA", "PASMO", "ICOCA", "モバイルSUICA", "タクシー", "GOアプリ", "UBER", "ANA", "JAL", "新幹線", "ETC", "高速", "駐車場", "タイムズ", "ホテル", "東横イン", "アパホテル"] },
+    { cat: "新聞図書費", words: ["書店", "紀伊國屋", "ジュンク堂", "丸善", "KINDLE", "書籍", "日経", "技術書", "ZENN", "NOTE", "UDEMY", "オライリー"] },
+    { cat: "消耗品費", words: ["ヨドバシ", "ビックカメラ", "ヤマダ電機", "アップル", "APPLE", "ロフト", "文具", "ダイソー", "セリア", "カインズ", "ホームセンター", "PC", "マウス", "キーボード", "ケーブル", "USB", "SSD"] },
+    { cat: "広告宣伝費", words: ["GOOGLE ADS", "META ADS", "FACEBOOK広告", "X広告", "TWITTER広告", "PR TIMES", "ココナラ広告"] },
+    { cat: "会議費", words: ["スターバックス", "STARBUCKS", "ドトール", "タリーズ", "コメダ", "カフェ", "珈琲", "コーヒー", "喫茶", "貸会議室", "スペイシー", "インスタベース"] },
+    { cat: "支払手数料", words: ["振込手数料", "決済手数料", "STRIPE", "BOOTH手数料", "ココナラ手数料", "クラウドワークス手数料", "ランサーズ手数料", "マネーフォワード", "FREEE", "弥生"] },
+    { cat: "外注工賃", words: ["クラウドワークス", "ランサーズ", "ココナラ発注", "デザイン外注", "動画編集外注", "記事執筆"] },
+    { cat: "対象外（私用）", words: ["スーパー", "イオン", "ライフ", "西友", "オーケー", "業務スーパー", "セブンイレブン", "ファミリーマート", "ローソン", "ドラッグストア", "マツモトキヨシ", "ウエルシア", "病院", "クリニック", "薬局", "美容室", "ユニクロ", "GU", "NETFLIX", "SPOTIFY"] }
+  ];
+
+  let transactions = [];
+
+  const $ = (id) => document.getElementById(id);
+
+  function normalizeText(str) {
+    if (!str) return "";
+    return String(str)
+      .normalize("NFKC")
+      .replace(/（株）|\(株\)/g, "株式会社")
+      .replace(/（有）|\(有\)/g, "有限会社")
+      .replace(/\s+/g, " ")
+      .trim();
+  }
+
+  function parseAmount(val) {
+    if (val === null || val === undefined) return null;
+    const raw = normalizeText(String(val)).trim();
+    if (!raw || raw === "-" || raw === "ー" || raw === "―") return null;
+    const cleaned = raw.replace(/[¥￥,円\s]/g, "").replace(/▲|△|−/g, "-");
+    const num = parseFloat(cleaned);
+    return Number.isFinite(num) ? Math.round(num) : null;
+  }
+
+  function normalizeDate(val) {
+    const s = normalizeText(String(val || ""));
+    const m = s.match(/(\d{4})[\/\-\.年](\d{1,2})[\/\-\.月](\d{1,2})/);
+    if (!m) return s;
+    return `${m[1]}-${String(m[2]).padStart(2, "0")}-${String(m[3]).padStart(2, "0")}`;
+  }
+
+  function parseCsvText(text) {
+    const rows = [];
+    let cur = [];
+    let field = "";
+    let inQuotes = false;
+    const s = text.replace(/^\uFEFF/, "").replace(/\r\n/g, "\n").replace(/\r/g, "\n");
+    for (let i = 0; i < s.length; i++) {
+      const c = s[i];
+      if (inQuotes) {
+        if (c === '"' && s[i + 1] === '"') {
+          field += '"';
+          i++;
+        } else if (c === '"') {
+          inQuotes = false;
+        } else {
+          field += c;
+        }
+      } else {
+        if (c === '"') {
+          inQuotes = true;
+        } else if (c === ",") {
+          cur.push(field.trim());
+          field = "";
+        } else if (c === "\n") {
+          cur.push(field.trim());
+          if (cur.some((cell) => cell !== "")) rows.push(cur);
+          cur = [];
+          field = "";
+        } else {
+          field += c;
+        }
+      }
+    }
+    if (field !== "" || cur.length > 0) {
+      cur.push(field.trim());
+      if (cur.some((cell) => cell !== "")) rows.push(cur);
+    }
+    return rows;
+  }
+
+  function classifyTx(desc, type) {
+    if (type === "収入") return "売上・収入";
+    const upper = desc.toUpperCase();
+    for (const rule of KEYWORD_RULES) {
+      for (const w of rule.words) {
+        if (w && upper.includes(w.toUpperCase())) {
+          return rule.cat;
+        }
+      }
+    }
+    return "要確認";
+  }
+
+  function ingestCsvRows(rows, sourceName) {
+    if (!rows || rows.length < 2) return { added: 0, skippedSensitive: 0 };
+
+    // ヘッダー行を探す（先頭に説明行がある国内カードCSV対策）
+    let headerIdx = 0;
+    for (let i = 0; i < Math.min(rows.length, 6); i++) {
+      const joined = rows[i].join(" ");
+      if (/日|利用|取引|摘要|店名|金額|出金|入金/.test(joined)) {
+        headerIdx = i;
+        break;
+      }
+    }
+    const headers = rows[headerIdx].map((h) => normalizeText(h));
+    let skippedSensitive = 0;
+    const safeIndexes = [];
+    headers.forEach((h, idx) => {
+      if (SENSITIVE_COL_PATTERNS.some((re) => re.test(h))) {
+        skippedSensitive++;
+      } else {
+        safeIndexes.push(idx);
+      }
+    });
+
+    const findCol = (regex) => safeIndexes.find((i) => regex.test(headers[i]));
+    const dateCol = findCol(/日|date/i) ?? safeIndexes[0] ?? 0;
+    const descCol = findCol(/摘要|店名|内容|利用先|品名|desc|memo/i) ?? safeIndexes[1] ?? 1;
+    const amtCol = findCol(/金額|支払|利用額|出金|amount/i) ?? safeIndexes[2] ?? 2;
+    const incomeCol = findCol(/入金|売上|収入|income/i);
+    const typeCol = findCol(/区分|種別|type/i);
+
+    const seenKeys = new Set(transactions.map((t) => `${t.date}|${t.desc}|${t.amount}`));
+    let added = 0;
+    let skippedSummary = 0;
+    let dupCount = 0;
+    for (let r = headerIdx + 1; r < rows.length; r++) {
+      const row = rows[r];
+      if (!row || row.length < 2) continue;
+      const rawDate = row[dateCol] || "";
+      const rawDesc = row[descCol] || "";
+      if (!rawDate && !rawDesc) continue;
+
+      // 末尾集計行（合計・請求総額・小計など）を除外
+      if (/^(合計|小計|総合計|請求総額|お支払合計|利用合計)$/.test(normalizeText(rawDesc)) || /^(合計|小計|請求総額)/.test(normalizeText(rawDate))) {
+        skippedSummary++;
+        continue;
+      }
+
+      let amount = parseAmount(row[amtCol]);
+      let type = "支出";
+      if (incomeCol !== undefined && incomeCol !== amtCol) {
+        const inc = parseAmount(row[incomeCol]);
+        if (inc !== null && inc !== 0 && (amount === null || amount === 0)) {
+          amount = inc;
+          type = "収入";
+        }
+      }
+      if (typeCol !== undefined && /収入|売上|入金|お預入れ/.test(row[typeCol] || "")) {
+        type = "収入";
+      }
+      if (amount === null || amount === 0) continue;
+
+      const isRefund = amount < 0;
+      const desc = normalizeText(rawDesc) + (isRefund ? "（返金・取消）" : "");
+      const date = normalizeDate(rawDate);
+      const category = classifyTx(desc, type);
+      const key = `${date}|${desc}|${amount}`;
+      const isDup = seenKeys.has(key);
+      if (isDup) dupCount++;
+      seenKeys.add(key);
+
+      transactions.push({
+        id: transactions.length + 1,
+        date,
+        desc,
+        amount,
+        type,
+        category,
+        isDup,
+        source: sourceName
+      });
+      added++;
+    }
+    return { added, skippedSensitive, skippedSummary, dupCount };
+  }
+
+  async function decodeFileAuto(file) {
+    const buf = await file.arrayBuffer();
+    const bytes = new Uint8Array(buf);
+    if (bytes.length >= 3 && bytes[0] === 0xEF && bytes[1] === 0xBB && bytes[2] === 0xBF) {
+      return { text: new TextDecoder("utf-8", { fatal: true }).decode(bytes), encoding: "UTF-8 BOM" };
+    }
+    try {
+      const utf8 = new TextDecoder("utf-8", { fatal: true }).decode(bytes);
+      return { text: utf8, encoding: "UTF-8" };
+    } catch (_) {
+      const sjis = new TextDecoder("shift_jis").decode(bytes);
+      return { text: sjis, encoding: "Shift-JIS" };
+    }
+  }
+
+  function renderAll() {
+    const extraIncome = parseAmount($("extraIncome").value) || 0;
+    let income = extraIncome;
+    let expense = 0;
+    let reviewCount = 0;
+    const catMap = {};
+
+    for (const tx of transactions) {
+      if (tx.category === "売上・収入") {
+        income += tx.amount;
+      } else if (tx.category !== "対象外（私用）") {
+        expense += tx.amount;
+      }
+      if (tx.category === "要確認") reviewCount++;
+      if (!catMap[tx.category]) catMap[tx.category] = { count: 0, sum: 0 };
+      catMap[tx.category].count++;
+      catMap[tx.category].sum += tx.amount;
+    }
+
+    const profit = income - expense;
+    $("kpiIncome").textContent = "¥" + income.toLocaleString("ja-JP");
+    $("kpiExpense").textContent = "¥" + expense.toLocaleString("ja-JP");
+    $("kpiProfit").textContent = "¥" + profit.toLocaleString("ja-JP");
+    $("kpiReview").textContent = reviewCount + "件";
+
+    const ratio = profit <= 0 ? 0 : Math.min(150, Math.round((profit / 200000) * 100));
+    $("meterTitle").textContent = `副業所得 20万円ライン目安：${ratio}%（概算所得 ¥${profit.toLocaleString("ja-JP")} / 基準 ¥200,000）`;
+    $("meterFill").style.width = Math.min(100, ratio) + "%";
+    const badge = $("meterBadge");
+    if (transactions.length === 0 && extraIncome === 0) {
+      badge.textContent = "データ未読込";
+    } else if (profit > 200000) {
+      badge.textContent = "20万円超（確定申告の要否確認）";
+      badge.style.background = "rgba(239,68,68,0.25)";
+      badge.style.color = "#fecaca";
+    } else if (profit >= 150000) {
+      badge.textContent = "20万円ライン間近（要注意）";
+      badge.style.background = "rgba(245,158,11,0.25)";
+      badge.style.color = "#fde68a";
+    } else {
+      badge.textContent = "20万円以下目安（住民税要確認）";
+      badge.style.background = "rgba(16,185,129,0.2)";
+      badge.style.color = "#6ee7b7";
+    }
+
+    // テーブル描画
+    const filter = $("filterCat").value;
+    const filtered = transactions.filter((tx) => {
+      if (filter === "ALL") return true;
+      if (filter === "EXPENSE") return tx.category !== "売上・収入" && tx.category !== "対象外（私用）";
+      return tx.category === filter;
+    });
+
+    const tbody = $("txBody");
+    if (filtered.length === 0) {
+      tbody.innerHTML = '<tr><td colspan="6" style="text-align:center;color:var(--muted);padding:24px;">該当データがありません</td></tr>';
+    } else {
+      tbody.innerHTML = filtered.map((tx) => {
+        const opts = CATEGORIES.map((c) => `<option value="${c}" ${c === tx.category ? "selected" : ""}>${c}</option>`).join("");
+        const reviewTag = tx.category === "要確認" ? ' <span class="tag-review">要確認</span>' : "";
+        const dupTag = tx.isDup ? ' <span class="tag-review" style="background:rgba(239,68,68,0.25);color:#fecaca;">重複候補</span>' : "";
+        return `<tr>
+          <td>${tx.id}</td>
+          <td>${tx.date}</td>
+          <td>${escapeHtml(tx.desc)}${reviewTag}${dupTag}</td>
+          <td style="text-align:right;font-variant-numeric:tabular-nums;">¥${tx.amount.toLocaleString("ja-JP")}</td>
+          <td>${tx.type}</td>
+          <td><select data-txid="${tx.id}" class="cat-select">${opts}</select></td>
+        </tr>`;
+      }).join("");
+      tbody.querySelectorAll(".cat-select").forEach((sel) => {
+        sel.addEventListener("change", (e) => {
+          const id = Number(e.target.dataset.txid);
+          const target = transactions.find((t) => t.id === id);
+          if (target) {
+            target.category = e.target.value;
+            target.type = target.category === "売上・収入" ? "収入" : "支出";
+            renderAll();
+          }
+        });
+      });
+    }
+
+    // 科目別サマリー
+    const sbody = $("summaryBody");
+    const keys = Object.keys(catMap);
+    if (keys.length === 0) {
+      sbody.innerHTML = '<tr><td colspan="3" style="color:var(--muted);">集計なし</td></tr>';
+    } else {
+      sbody.innerHTML = keys.map((k) =>
+        `<tr><td>${escapeHtml(k)}</td><td>${catMap[k].count}件</td><td style="text-align:right;">¥${catMap[k].sum.toLocaleString("ja-JP")}</td></tr>`
+      ).join("");
+    }
+  }
+
+  function escapeHtml(s) {
+    return String(s).replace(/[&<>"']/g, (m) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[m]));
+  }
+
+  function downloadFile(filename, content, mime) {
+    const blob = new Blob([content], { type: mime });
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(blob);
+    a.download = filename;
+    a.click();
+    setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+  }
+
+  // イベント登録
+  const dz = $("dropzone");
+  const fi = $("fileInput");
+  dz.addEventListener("click", () => fi.click());
+  dz.addEventListener("dragover", (e) => { e.preventDefault(); dz.classList.add("dragover"); });
+  dz.addEventListener("dragleave", () => dz.classList.remove("dragover"));
+  dz.addEventListener("drop", async (e) => {
+    e.preventDefault();
+    dz.classList.remove("dragover");
+    await handleFiles(e.dataTransfer.files);
+  });
+  fi.addEventListener("change", async (e) => {
+    await handleFiles(e.target.files);
+    fi.value = "";
+  });
+
+  async function handleFiles(fileList) {
+    if (!fileList || fileList.length === 0) return;
+    let totalAdded = 0;
+    let totalSkipped = 0;
+    let totalSummary = 0;
+    let totalDup = 0;
+    const encs = [];
+    for (const f of fileList) {
+      const { text, encoding } = await decodeFileAuto(f);
+      encs.push(`${f.name}(${encoding})`);
+      const rows = parseCsvText(text);
+      const res = ingestCsvRows(rows, f.name);
+      totalAdded += res.added;
+      totalSkipped += res.skippedSensitive;
+      totalSummary += res.skippedSummary;
+      totalDup += res.dupCount;
+    }
+    $("statusMsg").textContent = `読込完了：${encs.join(", ")} ｜ 取込 ${totalAdded}件（機密列スキップ ${totalSkipped}列 / 集計行除外 ${totalSummary}行 / 重複候補 ${totalDup}件）`;
+    renderAll();
+  }
+
+  $("btnParsePaste").addEventListener("click", () => {
+    const txt = $("pasteCsv").value.trim();
+    if (!txt) return;
+    const rows = parseCsvText(txt);
+    const res = ingestCsvRows(rows, "paste");
+    $("statusMsg").textContent = `貼り付け読込完了：${res.added}件（機密列スキップ ${res.skippedSensitive}列）`;
+    renderAll();
+  });
+
+  $("btnLoadSample").addEventListener("click", () => {
+    const sample = [
+      "利用日,利用店名・摘要,金額,区分,カード番号",
+      "2026/04/12,OPENAI *CHATGPT SUBSCR,3150,支出,****-1234",
+      "2026/05/03,JR東日本 モバイルSuica 打ち合わせ移動,1840,支出,****-1234",
+      "2026/05/18,紀伊國屋書店 業務効率化テキスト,2860,支出,****-1234",
+      "2026/06/02,スターバックスコーヒー 顧客打合せ,1120,支出,****-1234",
+      "2026/06/20,BOOTH 売上振込,48500,収入,****-1234",
+      "2026/07/11,ヨドバシカメラ USB-Cハブ,6480,支出,****-1234",
+      "2026/08/04,イオン 食品購入,4320,支出,****-1234",
+      "2026/09/10,ココナラ 売上振込,85000,収入,****-1234",
+      "2026/10/01,NTTドコモ 業務スマホ通信費,4950,支出,****-1234",
+      "2026/10/15,株式会社サンプルクラウド ツール利用料,5500,支出,****-1234",
+      "2026/11/08,AMAZON.CO.JP 備品注文,8900,支出,****-1234",
+      "2026/11/25,note 記事売上振込,112000,収入,****-1234",
+      "2026/12/01,ANTHROPIC CLAUDE PRO,3100,支出,****-1234"
+    ].join("\n");
+    transactions = [];
+    const res = ingestCsvRows(parseCsvText(sample), "sample.csv");
+    $("statusMsg").textContent = `サンプル読込完了：${res.added}件（カード番号列を自動スキップ済）`;
+    renderAll();
+  });
+
+  $("btnClear").addEventListener("click", () => {
+    transactions = [];
+    $("extraIncome").value = 0;
+    $("aiPromptOut").value = "";
+    $("statusMsg").textContent = "クリアしました。CSVファイルをドロップしてください。";
+    renderAll();
+  });
+
+  $("extraIncome").addEventListener("input", renderAll);
+  $("filterCat").addEventListener("change", renderAll);
+
+  $("btnExportCsv").addEventListener("click", () => {
+    if (transactions.length === 0) return;
+    const header = ["日付", "区分", "勘定科目", "金額", "摘要"];
+    const lines = [header.join(",")].concat(
+      transactions.map((t) => [t.date, t.type, t.category, t.amount, `"${t.desc.replace(/"/g, '""')}"`].join(","))
+    );
+    downloadFile("local_keiri_cleaned.csv", "\uFEFF" + lines.join("\r\n"), "text/csv;charset=utf-8;");
+  });
+
+  $("btnGenPrompt").addEventListener("click", () => {
+    const targets = transactions.filter((t) => t.category === "要確認");
+    if (targets.length === 0) {
+      $("aiPromptOut").value = "「要確認」の明細はありません！すべて仮分類済みです。";
+      return;
+    }
+    const list = targets.map((t, i) => `${i + 1}. 摘要: ${t.desc} / 金額帯: ${Math.floor(t.amount / 1000) * 1000}円前後`).join("\n");
+    $("aiPromptOut").value = `あなたは日本の個人事業主・副業の一般的な簿記・記帳ルールに詳しいアシスタントです。
+以下の「利用店名・摘要」リストについて、業務利用だった場合に一般的に該当しやすい勘定科目候補（第1候補・第2候補）と、私用との切り分け確認ポイントを簡潔な表形式で教えてください。
+※個人情報・口座番号は含まれていません。一般的な目安として回答し、最終判断は国税庁案内・会計ソフト・税理士へ確認する旨を末尾に添えてください。
+
+【要確認リスト】
+${list}`;
+  });
+
+  $("btnCopyPrompt").addEventListener("click", async () => {
+    const v = $("aiPromptOut").value;
+    if (!v) return;
+    try {
+      await navigator.clipboard.writeText(v);
+      $("statusMsg").textContent = "安全AI仕訳プロンプトをクリップボードにコピーしました！";
+    } catch (_) {
+      $("aiPromptOut").select();
+      document.execCommand("copy");
+    }
+  });
+
+  // PRO_SLOT_JS_HOOK
+  window.__KEIRI_CTX__ = {
+    getTransactions: () => transactions,
+    getRules: () => KEYWORD_RULES,
+    setRules: (r) => { KEYWORD_RULES = r; },
+    reclassifyAll: () => {
+      transactions.forEach((t) => { t.category = classifyTx(t.desc, t.type); });
+      renderAll();
+    },
+    downloadFile,
+    renderAll
+  };
+})();
+</script>
+
+<!-- WEB_DEMO_BOTTOM_CTA -->
+<section style="max-width:1160px;margin:24px auto 40px;padding:22px 24px;background:linear-gradient(135deg,#0f172a,#1e293b);border:1px solid #334155;border-radius:14px;color:#f1f5f9;font-family:system-ui,-apple-system,sans-serif;"><div style="display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:16px;"><div style="max-width:740px;"><div style="font-size:12px;color:#38bdf8;font-weight:700;margin-bottom:4px;">AI AUTO LAB — 次のステップ</div><h3 style="margin:0 0 6px;font-size:18px;color:#ffffff;">ローカル経理クリーナー（0円体験版） をもっと実務で使い倒す</h3><p style="margin:0;font-size:13.5px;color:#cbd5e1;">freee/弥生CSV変換・4業種カスタム辞書保存・電帳法PDF一括リネームスクリプト生成・実務プロンプト12選</p></div><div style="display:flex;flex-wrap:wrap;gap:10px;"><a href="https://ochioyoutube.booth.pm/items/9352012" target="_blank" rel="noopener" style="background:#10b981;color:#022c22;text-decoration:none;font-weight:700;padding:11px 18px;border-radius:8px;font-size:14px;">Pro完全パック（モニター¥500・通常¥980） を見る</a><a href="https://ochioyoutube.booth.pm/items/9352006" target="_blank" rel="noopener" style="background:#334155;color:#f8fafc;text-decoration:none;font-weight:600;padding:11px 16px;border-radius:8px;font-size:13px;">ローカル保存ZIP版（¥0）</a></div></div></section>
+</body>
+</html>

@@ -1,0 +1,1346 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>AI Privacy Shield — ローカル完結 PII自動マスク＆復元ツール</title>
+  <style>
+    :root {
+      --bg-base: #070d1a;
+      --bg-surface: #0f172a;
+      --bg-elevated: #162036;
+      --bg-input: #0b1222;
+      --border-subtle: rgba(148, 163, 184, 0.16);
+      --border-focus: rgba(16, 185, 129, 0.65);
+      --text-primary: #f1f5f9;
+      --text-secondary: #94a3b8;
+      --text-muted: #64748b;
+      --accent-emerald: #10b981;
+      --accent-emerald-hover: #059669;
+      --accent-cyan: #06b6d4;
+      --accent-cyan-hover: #0891b2;
+      --accent-amber: #f59e0b;
+      --accent-rose: #f43f5e;
+      --radius-lg: 14px;
+      --radius-md: 10px;
+      --radius-sm: 6px;
+      --shadow-card: 0 10px 30px rgba(0, 0, 0, 0.35);
+      --font-sans: -apple-system, BlinkMacSystemFont, "Segoe UI", "Hiragino Kaku Gothic ProN", "Hiragino Sans", "Yu Gothic UI", "Meiryo", sans-serif;
+      --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      font-family: var(--font-sans);
+      background: radial-gradient(circle at 12% 0%, rgba(16, 185, 129, 0.12), transparent 36%),
+                  radial-gradient(circle at 88% 8%, rgba(6, 182, 212, 0.12), transparent 38%),
+                  var(--bg-base);
+      color: var(--text-primary);
+      line-height: 1.6;
+      min-height: 100vh;
+      padding: 20px 16px 48px;
+    }
+
+    .container {
+      max-width: 1200px;
+      margin: 0 auto;
+    }
+
+    /* Header */
+    .header {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      padding: 20px 24px;
+      background: linear-gradient(135deg, rgba(15, 23, 42, 0.96), rgba(22, 32, 54, 0.92));
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-lg);
+      box-shadow: var(--shadow-card);
+      margin-bottom: 18px;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+    }
+
+    .shield-icon {
+      width: 46px;
+      height: 46px;
+      border-radius: 12px;
+      background: linear-gradient(135deg, rgba(16, 185, 129, 0.22), rgba(6, 182, 212, 0.22));
+      border: 1px solid rgba(16, 185, 129, 0.45);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+
+    .brand h1 {
+      font-size: 1.35rem;
+      font-weight: 700;
+      letter-spacing: 0.01em;
+      background: linear-gradient(90deg, #ecfdf5, #67e8f9);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+
+    .brand p {
+      font-size: 0.85rem;
+      color: var(--text-secondary);
+      margin-top: 2px;
+    }
+
+    .badges {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      align-items: center;
+    }
+
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 0.78rem;
+      font-weight: 600;
+      padding: 6px 11px;
+      border-radius: 999px;
+      border: 1px solid transparent;
+    }
+
+    .badge-offline {
+      background: rgba(16, 185, 129, 0.14);
+      border-color: rgba(16, 185, 129, 0.4);
+      color: #6ee7b7;
+    }
+
+    .badge-version {
+      background: rgba(6, 182, 212, 0.12);
+      border-color: rgba(6, 182, 212, 0.35);
+      color: #67e8f9;
+    }
+
+    .dot-pulse {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: var(--accent-emerald);
+      box-shadow: 0 0 8px var(--accent-emerald);
+    }
+
+    /* Notice / Disclaimer Top Bar */
+    .notice-bar {
+      display: flex;
+      align-items: flex-start;
+      gap: 10px;
+      padding: 12px 16px;
+      background: rgba(245, 158, 11, 0.09);
+      border: 1px solid rgba(245, 158, 11, 0.3);
+      border-radius: var(--radius-md);
+      font-size: 0.82rem;
+      color: #fde68a;
+      margin-bottom: 20px;
+    }
+
+    .notice-bar strong {
+      color: #fef3c7;
+    }
+
+    /* Cards */
+    .card {
+      background: var(--bg-surface);
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-lg);
+      padding: 20px;
+      box-shadow: var(--shadow-card);
+      margin-bottom: 20px;
+    }
+
+    .card-header {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 16px;
+      padding-bottom: 12px;
+      border-bottom: 1px solid var(--border-subtle);
+    }
+
+    .step-title {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .step-pill {
+      font-size: 0.72rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      padding: 4px 10px;
+      border-radius: 999px;
+      background: linear-gradient(135deg, var(--accent-emerald), var(--accent-cyan));
+      color: #04131c;
+    }
+
+    .card-header h2 {
+      font-size: 1.08rem;
+      font-weight: 700;
+      color: var(--text-primary);
+    }
+
+    /* Controls / Detectors */
+    .settings-grid {
+      display: grid;
+      grid-template-columns: 1.6fr 1fr;
+      gap: 16px;
+      margin-bottom: 18px;
+    }
+
+    @media (max-width: 900px) {
+      .settings-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .subpanel {
+      background: var(--bg-elevated);
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-md);
+      padding: 14px 16px;
+    }
+
+    .subpanel-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 10px;
+    }
+
+    .subpanel-title {
+      font-size: 0.86rem;
+      font-weight: 700;
+      color: #cbd5e1;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .detector-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(195px, 1fr));
+      gap: 8px;
+    }
+
+    .chk-item {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 7px 10px;
+      border-radius: var(--radius-sm);
+      background: rgba(11, 18, 34, 0.7);
+      border: 1px solid rgba(148, 163, 184, 0.14);
+      font-size: 0.82rem;
+      color: var(--text-primary);
+      cursor: pointer;
+      user-select: none;
+      transition: border-color 0.15s, background 0.15s;
+    }
+
+    .chk-item:hover {
+      border-color: rgba(6, 182, 212, 0.45);
+      background: rgba(15, 23, 42, 0.95);
+    }
+
+    .chk-item input[type="checkbox"] {
+      accent-color: var(--accent-emerald);
+      width: 15px;
+      height: 15px;
+      cursor: pointer;
+    }
+
+    .chk-tag {
+      margin-left: auto;
+      font-family: var(--font-mono);
+      font-size: 0.68rem;
+      color: #67e8f9;
+      background: rgba(6, 182, 212, 0.12);
+      padding: 1px 5px;
+      border-radius: 4px;
+    }
+
+    /* Textareas & Editors */
+    .io-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 16px;
+    }
+
+    @media (max-width: 860px) {
+      .io-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .field-label-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 6px;
+    }
+
+    .field-label {
+      font-size: 0.84rem;
+      font-weight: 600;
+      color: #cbd5e1;
+    }
+
+    .char-count {
+      font-size: 0.75rem;
+      color: var(--text-muted);
+      font-family: var(--font-mono);
+    }
+
+    textarea {
+      width: 100%;
+      min-height: 220px;
+      background: var(--bg-input);
+      color: var(--text-primary);
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-md);
+      padding: 12px 14px;
+      font-family: var(--font-sans);
+      font-size: 0.9rem;
+      line-height: 1.65;
+      resize: vertical;
+      outline: none;
+      transition: border-color 0.15s, box-shadow 0.15s;
+    }
+
+    textarea:focus {
+      border-color: var(--border-focus);
+      box-shadow: 0 0 0 3px rgba(16, 185, 129, 0.15);
+    }
+
+    textarea.dict-input {
+      min-height: 112px;
+      font-family: var(--font-mono);
+      font-size: 0.82rem;
+    }
+
+    textarea[readonly] {
+      background: rgba(11, 18, 34, 0.75);
+      color: #e2e8f0;
+    }
+
+    .helper-text {
+      font-size: 0.75rem;
+      color: var(--text-secondary);
+      margin-top: 6px;
+    }
+
+    /* Buttons */
+    .btn-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      align-items: center;
+      margin-top: 12px;
+    }
+
+    button {
+      font-family: var(--font-sans);
+      font-size: 0.84rem;
+      font-weight: 600;
+      padding: 9px 14px;
+      border-radius: var(--radius-sm);
+      border: 1px solid transparent;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      transition: transform 0.08s ease, background 0.15s ease, border-color 0.15s ease;
+    }
+
+    button:active {
+      transform: translateY(1px);
+    }
+
+    .btn-primary {
+      background: linear-gradient(135deg, var(--accent-emerald), #0d9488);
+      color: #031510;
+      box-shadow: 0 4px 14px rgba(16, 185, 129, 0.28);
+    }
+
+    .btn-primary:hover {
+      background: linear-gradient(135deg, #34d399, var(--accent-emerald));
+    }
+
+    .btn-cyan {
+      background: linear-gradient(135deg, var(--accent-cyan), #0284c7);
+      color: #031521;
+      box-shadow: 0 4px 14px rgba(6, 182, 212, 0.24);
+    }
+
+    .btn-cyan:hover {
+      background: linear-gradient(135deg, #22d3ee, var(--accent-cyan));
+    }
+
+    .btn-secondary {
+      background: var(--bg-elevated);
+      border-color: rgba(148, 163, 184, 0.25);
+      color: var(--text-primary);
+    }
+
+    .btn-secondary:hover {
+      background: #1e2c48;
+      border-color: rgba(148, 163, 184, 0.45);
+    }
+
+    .btn-ghost-sm {
+      font-size: 0.75rem;
+      padding: 4px 9px;
+      background: rgba(148, 163, 184, 0.08);
+      border-color: rgba(148, 163, 184, 0.2);
+      color: var(--text-secondary);
+    }
+
+    .btn-ghost-sm:hover {
+      color: var(--text-primary);
+      border-color: rgba(148, 163, 184, 0.4);
+    }
+
+    .btn-danger-sm {
+      font-size: 0.75rem;
+      padding: 4px 9px;
+      background: rgba(244, 63, 94, 0.1);
+      border-color: rgba(244, 63, 94, 0.3);
+      color: #fda4af;
+    }
+
+    .btn-danger-sm:hover {
+      background: rgba(244, 63, 94, 0.2);
+    }
+
+    /* Stats & Status */
+    .stats-bar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      align-items: center;
+      margin-top: 14px;
+      padding: 10px 14px;
+      border-radius: var(--radius-md);
+      background: rgba(16, 185, 129, 0.08);
+      border: 1px solid rgba(16, 185, 129, 0.25);
+      font-size: 0.83rem;
+      color: #a7f3d0;
+    }
+
+    .stats-bar.warn {
+      background: rgba(245, 158, 11, 0.1);
+      border-color: rgba(245, 158, 11, 0.35);
+      color: #fde68a;
+    }
+
+    /* Mapping Table */
+    .table-wrap {
+      margin-top: 16px;
+      overflow-x: auto;
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-md);
+      background: var(--bg-input);
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.83rem;
+    }
+
+    th, td {
+      text-align: left;
+      padding: 9px 12px;
+      border-bottom: 1px solid rgba(148, 163, 184, 0.1);
+    }
+
+    th {
+      background: rgba(22, 32, 54, 0.9);
+      color: var(--text-secondary);
+      font-weight: 600;
+      font-size: 0.76rem;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+    }
+
+    tr:last-child td {
+      border-bottom: none;
+    }
+
+    .code-tag {
+      font-family: var(--font-mono);
+      font-size: 0.8rem;
+      color: #34d399;
+      background: rgba(16, 185, 129, 0.14);
+      padding: 2px 7px;
+      border-radius: 4px;
+      white-space: nowrap;
+    }
+
+    .cat-pill {
+      font-size: 0.73rem;
+      color: #67e8f9;
+      background: rgba(6, 182, 212, 0.12);
+      padding: 2px 7px;
+      border-radius: 999px;
+      white-space: nowrap;
+    }
+
+    .empty-state {
+      text-align: center;
+      padding: 22px;
+      color: var(--text-muted);
+      font-size: 0.84rem;
+    }
+
+    /* Toast */
+    .toast {
+      position: fixed;
+      right: 20px;
+      bottom: 20px;
+      padding: 11px 16px;
+      border-radius: var(--radius-md);
+      background: #064e3b;
+      border: 1px solid #10b981;
+      color: #ecfdf5;
+      font-size: 0.85rem;
+      font-weight: 600;
+      box-shadow: 0 12px 28px rgba(0, 0, 0, 0.45);
+      opacity: 0;
+      transform: translateY(12px);
+      pointer-events: none;
+      transition: opacity 0.2s ease, transform 0.2s ease;
+      z-index: 999;
+    }
+
+    .toast.show {
+      opacity: 1;
+      transform: translateY(0);
+    }
+
+    /* Footer Disclaimer */
+    .footer-disclaimer {
+      margin-top: 24px;
+      padding: 18px 20px;
+      border-radius: var(--radius-lg);
+      background: rgba(15, 23, 42, 0.88);
+      border: 1px solid rgba(148, 163, 184, 0.2);
+      font-size: 0.8rem;
+      color: var(--text-secondary);
+      line-height: 1.7;
+    }
+
+    .footer-disclaimer h3 {
+      font-size: 0.86rem;
+      color: #e2e8f0;
+      margin-bottom: 6px;
+    }
+
+    .footer-disclaimer ul {
+      padding-left: 18px;
+    }
+
+    .footer-disclaimer li {
+      margin-bottom: 4px;
+    }
+  </style>
+</head>
+<body>
+<!-- WEB_DEMO_TOP_BAR -->
+<div style="background:#020617;border-bottom:1px solid #1e293b;padding:10px 16px;font-family:system-ui,-apple-system,sans-serif;font-size:13px;color:#e2e8f0;display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px;"><div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;"><a href="../index.html" style="color:#38bdf8;text-decoration:none;font-weight:700;">← AI Auto Lab 無料Webツール一覧</a><span style="background:rgba(16,185,129,0.18);color:#6ee7b7;border:1px solid rgba(16,185,129,0.45);padding:2px 9px;border-radius:999px;font-size:11px;font-weight:700;">ログイン不要・外部送信ゼロ（ブラウザ完結）</span></div><div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;"><a href="https://note.com/holy_broom1209" target="_blank" rel="noopener" style="color:#cbd5e1;text-decoration:underline;">使い方・解説（note）</a><a href="https://ochioyoutube.booth.pm/items/9343287" target="_blank" rel="noopener" style="background:#f59e0b;color:#1e293b;text-decoration:none;font-weight:700;padding:5px 12px;border-radius:6px;font-size:12px;">Pro完全パック（モニター¥500・通常¥980）</a></div></div>
+
+  <div class="container">
+    <!-- Header -->
+    <header class="header">
+      <div class="brand">
+        <div class="shield-icon" aria-hidden="true">
+          <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#34d399" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>
+            <path d="M9 12l2 2 4-4" stroke="#22d3ee"/>
+          </svg>
+        </div>
+        <div>
+          <h1>AI Privacy Shield</h1>
+          <p>ChatGPT / Claude に貼る前の「自動伏せ字（匿名化）＆ 1クリック実名復元」ローカルツール</p>
+        </div>
+      </div>
+      <div class="badges">
+        <span class="badge badge-offline" title="外部サーバーへ一切データを送信しません">
+          <span class="dot-pulse"></span>
+          100% ローカル動作・外部通信ゼロ
+        </span>
+        <span class="badge badge-version">v1.0.0 Demo</span>
+      </div>
+    </header>
+
+    <!-- Visible Mandatory Disclaimer Banner -->
+    <div class="notice-bar" role="note">
+      <div>⚠️</div>
+      <div>
+        <strong>ご利用上の重要なお知らせ（免責事項）：</strong>
+        本ツールはブラウザのメモリ内のみで完結し、外部へデータを一切送信しません。ただし一般的なパターン検知による<strong>入力補助ツール</strong>であり、100%の個人情報除去や法的・契約上の守秘義務免責を保証するものではありません。外部AIへ貼り付ける前に、必ずご自身の目で最終確認を行ってください。
+      </div>
+    </div>
+
+    <!-- STEP 1: PII Auto-Masking -->
+    <section class="card" aria-labelledby="step1-heading">
+      <div class="card-header">
+        <div class="step-title">
+          <span class="step-pill">STEP 1</span>
+          <h2 id="step1-heading">機密・個人情報を自動マスク（伏せ字化）</h2>
+        </div>
+        <div class="btn-row" style="margin-top:0;">
+          <button type="button" class="btn-secondary" id="btnDemo">✨ デモ例文を読み込む</button>
+          <button type="button" class="btn-ghost-sm" id="btnClearAll">すべてクリア</button>
+        </div>
+      </div>
+
+      <!-- Detectors & Custom Dictionary -->
+      <div class="settings-grid">
+        <div class="subpanel">
+          <div class="subpanel-head">
+            <div class="subpanel-title">🔍 自動検知ルール（ON / OFF切替）</div>
+            <div style="display:flex; gap:6px;">
+              <button type="button" class="btn-ghost-sm" id="btnCheckAll">全選択</button>
+              <button type="button" class="btn-ghost-sm" id="btnUncheckAll">全解除</button>
+            </div>
+          </div>
+          <div class="detector-grid" id="detectorList">
+            <label class="chk-item">
+              <input type="checkbox" data-detector="email" checked>
+              <span>メールアドレス</span>
+              <span class="chk-tag">EMAIL</span>
+            </label>
+            <label class="chk-item">
+              <input type="checkbox" data-detector="phone" checked>
+              <span>電話番号（携帯/固定）</span>
+              <span class="chk-tag">PHONE</span>
+            </label>
+            <label class="chk-item">
+              <input type="checkbox" data-detector="postal" checked>
+              <span>郵便番号（〒）</span>
+              <span class="chk-tag">POSTAL</span>
+            </label>
+            <label class="chk-item">
+              <input type="checkbox" data-detector="invoice" checked>
+              <span>インボイス番号（T+13桁）</span>
+              <span class="chk-tag">INVOICE</span>
+            </label>
+            <label class="chk-item">
+              <input type="checkbox" data-detector="mynumber" checked>
+              <span>マイナンバー風12桁</span>
+              <span class="chk-tag">MYNUM</span>
+            </label>
+            <label class="chk-item">
+              <input type="checkbox" data-detector="finance" checked>
+              <span>クレカ・銀行口座</span>
+              <span class="chk-tag">FINANCE</span>
+            </label>
+            <label class="chk-item">
+              <input type="checkbox" data-detector="secret" checked>
+              <span>APIキー・トークン</span>
+              <span class="chk-tag">SECRET</span>
+            </label>
+            <label class="chk-item">
+              <input type="checkbox" data-detector="company" checked>
+              <span>日本法人名（株式会社等）</span>
+              <span class="chk-tag">COMPANY</span>
+            </label>
+            <label class="chk-item">
+              <input type="checkbox" data-detector="person" checked>
+              <span>敬称付き人名（様/さん/氏）</span>
+              <span class="chk-tag">PERSON</span>
+            </label>
+          </div>
+        </div>
+
+        <div class="subpanel">
+          <div class="subpanel-head">
+            <div class="subpanel-title">
+              📘 カスタム辞書
+              <span class="chk-tag" id="dictCountBadge">0件</span>
+            </div>
+            <button type="button" class="btn-danger-sm" id="btnClearDict">辞書クリア</button>
+          </div>
+          <textarea
+            id="customDictInput"
+            class="dict-input"
+            placeholder="1行に1語ずつ入力（例）&#10;プロジェクト・アポロ=PROJECT&#10;山田太郎=PERSON&#10;internal.corp.local"
+          ></textarea>
+          <p class="helper-text">
+            <code>単語</code> または <code>単語=ラベル名</code> で登録可能。このブラウザの <code>localStorage</code> のみに保存されます（外部送信なし）。
+          </p>
+        </div>
+      </div>
+
+      <!-- Input / Output Textareas -->
+      <div class="io-grid">
+        <div>
+          <div class="field-label-row">
+            <label class="field-label" for="rawInput">① 元のテキスト（社外秘・顧客情報を含む原文）</label>
+            <span class="char-count" id="rawCount">0文字</span>
+          </div>
+          <textarea
+            id="rawInput"
+            placeholder="ここにメール本文、議事録、請求書メモ、契約書抜粋などを貼り付けてください。&#10;「✨ デモ例文を読み込む」ボタンですぐに試せます。"
+          ></textarea>
+          <div class="btn-row">
+            <button type="button" class="btn-primary" id="btnMask">🛡️ 自動マスクを実行する</button>
+            <button type="button" class="btn-ghost-sm" id="btnClearInput">原文クリア</button>
+          </div>
+        </div>
+
+        <div>
+          <div class="field-label-row">
+            <label class="field-label" for="maskedOutput">② マスク済みテキスト（AIに安全に貼れる状態）</label>
+            <span class="char-count" id="maskedCount">0文字</span>
+          </div>
+          <textarea
+            id="maskedOutput"
+            readonly
+            placeholder="「自動マスクを実行する」を押すと、個人情報が [COMPANY_1] や [PERSON_1] に置換されてここに表示されます。"
+          ></textarea>
+          <div class="btn-row">
+            <button type="button" class="btn-cyan" id="btnCopyWithPrompt">🤖 AI向け指示文付きでコピー</button>
+            <button type="button" class="btn-secondary" id="btnCopyMasked">📋 マスク本文のみコピー</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Status Summary -->
+      <div class="stats-bar" id="maskStats" style="display:none;"></div>
+
+      <!-- Mapping Table -->
+      <div style="margin-top: 18px;">
+        <div class="field-label-row">
+          <span class="field-label">🔑 置換対応表（このブラウザのメモリ内のみに保持）</span>
+          <span class="char-count" id="mapCount">0件の置換</span>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th style="width: 24%;">プレースホルダー</th>
+                <th style="width: 18%;">種別</th>
+                <th>元の値（ローカル保持）</th>
+                <th style="width: 10%; text-align:right;">出現数</th>
+              </tr>
+            </thead>
+            <tbody id="mappingTableBody">
+              <tr>
+                <td colspan="4" class="empty-state">まだマスクは実行されていません。原文を入力して「自動マスクを実行する」を押してください。</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- STEP 2: 1-Click Restore -->
+    <section class="card" aria-labelledby="step2-heading">
+      <div class="card-header">
+        <div class="step-title">
+          <span class="step-pill">STEP 2</span>
+          <h2 id="step2-heading">AIの回答を 1クリックで元の実名・数値に復元</h2>
+        </div>
+      </div>
+
+      <div class="io-grid">
+        <div>
+          <div class="field-label-row">
+            <label class="field-label" for="aiResponseInput">③ ChatGPT / Claude の回答を貼り付け</label>
+            <span class="char-count" id="aiInputCount">0文字</span>
+          </div>
+          <textarea
+            id="aiResponseInput"
+            placeholder="ChatGPTやClaudeから返ってきた回答（[COMPANY_1] や [PERSON_1] が含まれた文章）をここに貼り付けてください。"
+          ></textarea>
+          <div class="btn-row">
+            <button type="button" class="btn-primary" id="btnRestore">🔓 実名・原文に 1クリック復元</button>
+            <button type="button" class="btn-secondary" id="btnLoadMaskedToStep2">🧪 テスト用にStep1の結果を貼る</button>
+            <button type="button" class="btn-ghost-sm" id="btnClearStep2">クリア</button>
+          </div>
+        </div>
+
+        <div>
+          <div class="field-label-row">
+            <label class="field-label" for="restoredOutput">④ 復元済みテキスト（そのまま送信・提出OK）</label>
+            <span class="char-count" id="restoredCount">0文字</span>
+          </div>
+          <textarea
+            id="restoredOutput"
+            readonly
+            placeholder="「1クリック復元」を押すと、[COMPANY_1] などが元の値に戻った完成テキストが表示されます。"
+          ></textarea>
+          <div class="btn-row">
+            <button type="button" class="btn-cyan" id="btnCopyRestored">📋 復元結果をコピー</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="stats-bar" id="restoreStats" style="display:none;"></div>
+    </section>
+
+    <!-- Footer Mandatory Disclaimer -->
+    <footer class="footer-disclaimer">
+      <h3>🔒 セキュリティ設計および免責事項（必ずお読みください）</h3>
+      <ul>
+        <li><strong>完全オフライン・外部通信ゼロ：</strong> 本ツールは単一HTMLファイルとして動作し、すべての置換・復元処理をお使いのブラウザのメモリ内のみで完結します。入力データや対応表が外部サーバーへ送信されることは一切ありません（機内モード・オフライン環境でも動作します）。</li>
+        <li><strong>入力補助ツールとしての位置づけ：</strong> 本ツールは一般的な正規表現およびユーザー登録辞書による簡易マスキング補助ツールです。文脈依存の機密情報・表記揺れ・人名（敬称なし等）を含め、<strong>100%の個人情報除去を保証するものではありません。</strong></li>
+        <li><strong>法的・契約上の責任：</strong> 本ツールの利用により、所属組織のセキュリティ規程やクライアントとの秘密保持契約（NDA）、個人情報保護法上の義務が免除されるものではありません。外部AIサービスへ入力する際は、必ず所属組織のガイドラインに従い、マスク結果を人間が目視確認した上でご利用ください。</li>
+        <li><strong>データ保持：</strong> 置換対応表はページを再読み込みまたは閉じるとメモリから完全に消去されます。カスタム辞書のみ利便性のためブラウザの <code>localStorage</code> に保存され、「辞書クリア」ボタンでいつでも削除できます。</li>
+      </ul>
+    </footer>
+  </div>
+
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+  <script>
+    (function () {
+      "use strict";
+
+      const DICT_STORAGE_KEY = "ai_privacy_shield_custom_dict_v1";
+
+      // State: active mapping from placeholder -> { value, category, count }
+      let currentMapping = new Map();
+      // Reverse lookup during masking: originalValue -> placeholder
+      let valueToPlaceholder = new Map();
+      // Counter per category prefix
+      let categoryCounters = {};
+
+      // Common Japanese honorific words that are NOT personal names
+      const PERSON_STOPWORDS = new Set([
+        "皆様", "皆さま", "お客様", "お客さま", "ご担当者様", "担当者様", "関係者様",
+        "各位様", "お疲れ様", "おつかれ様", "お疲れさま", "ご苦労様", "ごちそう様",
+        "御中様", "貴社様", "弊社様", "当社様", "お陰様", "おかげ様", "お互い様",
+        "神様", "仏様", "奥様", "旦那様", "お父様", "お母様", "お兄様", "お姉様",
+        "お子様", "お嬢様", "ご主人様", "社長様", "部長様", "課長様", "店長様",
+        "先生様", "皆さん", "みなさん", "お客さん", "担当者さん", "業者さん", "取引先さん",
+        "お兄さん", "お姉さん", "お父さん", "お母さん", "おじさん", "おばさん", "たくさん",
+        "氏", "彼氏", "両氏", "同氏", "各氏", "諸氏"
+      ]);
+
+      // DOM elements
+      const els = {
+        rawInput: document.getElementById("rawInput"),
+        maskedOutput: document.getElementById("maskedOutput"),
+        customDictInput: document.getElementById("customDictInput"),
+        dictCountBadge: document.getElementById("dictCountBadge"),
+        rawCount: document.getElementById("rawCount"),
+        maskedCount: document.getElementById("maskedCount"),
+        mapCount: document.getElementById("mapCount"),
+        maskStats: document.getElementById("maskStats"),
+        mappingTableBody: document.getElementById("mappingTableBody"),
+        aiResponseInput: document.getElementById("aiResponseInput"),
+        restoredOutput: document.getElementById("restoredOutput"),
+        aiInputCount: document.getElementById("aiInputCount"),
+        restoredCount: document.getElementById("restoredCount"),
+        restoreStats: document.getElementById("restoreStats"),
+        toast: document.getElementById("toast")
+      };
+
+      let toastTimer = null;
+      function showToast(msg) {
+        els.toast.textContent = msg;
+        els.toast.classList.add("show");
+        if (toastTimer) clearTimeout(toastTimer);
+        toastTimer = setTimeout(function () {
+          els.toast.classList.remove("show");
+        }, 2600);
+      }
+
+      function updateCounts() {
+        els.rawCount.textContent = els.rawInput.value.length + "文字";
+        els.maskedCount.textContent = els.maskedOutput.value.length + "文字";
+        els.aiInputCount.textContent = els.aiResponseInput.value.length + "文字";
+        els.restoredCount.textContent = els.restoredOutput.value.length + "文字";
+      }
+
+      function parseCustomDict() {
+        const lines = els.customDictInput.value.split(/\r?\n/);
+        const entries = [];
+        for (let i = 0; i < lines.length; i++) {
+          const line = lines[i].trim();
+          if (!line || line.startsWith("#")) continue;
+          const eqIdx = line.indexOf("=");
+          if (eqIdx > 0) {
+            const word = line.slice(0, eqIdx).trim();
+            const rawLabel = line.slice(eqIdx + 1).trim().toUpperCase().replace(/[^A-Z0-9_]/g, "");
+            if (word) {
+              entries.push({ word: word, label: rawLabel || "CUSTOM" });
+            }
+          } else {
+            entries.push({ word: line, label: "CUSTOM" });
+          }
+        }
+        // Longer terms first to prevent partial replacements
+        entries.sort(function (a, b) {
+          return b.word.length - a.word.length;
+        });
+        return entries;
+      }
+
+      function saveCustomDict() {
+        try {
+          localStorage.setItem(DICT_STORAGE_KEY, els.customDictInput.value);
+        } catch (e) {
+          // localStorage unavailable (e.g. strict privacy mode)
+        }
+        const entries = parseCustomDict();
+        els.dictCountBadge.textContent = entries.length + "件";
+      }
+
+      function loadCustomDict() {
+        try {
+          const saved = localStorage.getItem(DICT_STORAGE_KEY);
+          if (saved !== null) {
+            els.customDictInput.value = saved;
+          }
+        } catch (e) {
+          // ignore
+        }
+        const entries = parseCustomDict();
+        els.dictCountBadge.textContent = entries.length + "件";
+      }
+
+      function getEnabledDetectors() {
+        const enabled = {};
+        const boxes = document.querySelectorAll('#detectorList input[type="checkbox"]');
+        boxes.forEach(function (box) {
+          enabled[box.getAttribute("data-detector")] = box.checked;
+        });
+        return enabled;
+      }
+
+      function escapeRegExp(str) {
+        return str.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+      }
+
+      function getOrCreatePlaceholder(originalValue, prefix, categoryLabel) {
+        if (valueToPlaceholder.has(originalValue)) {
+          const existing = valueToPlaceholder.get(originalValue);
+          const meta = currentMapping.get(existing);
+          if (meta) meta.count += 1;
+          return existing;
+        }
+        categoryCounters[prefix] = (categoryCounters[prefix] || 0) + 1;
+        const placeholder = "[" + prefix + "_" + categoryCounters[prefix] + "]";
+        valueToPlaceholder.set(originalValue, placeholder);
+        currentMapping.set(placeholder, {
+          value: originalValue,
+          category: categoryLabel,
+          count: 1
+        });
+        return placeholder;
+      }
+
+      // Token protection layer so earlier replacements are never re-matched by later regexes
+      function runMasking() {
+        const source = els.rawInput.value;
+        if (!source.trim()) {
+          showToast("元のテキストを入力してください");
+          return;
+        }
+
+        currentMapping = new Map();
+        valueToPlaceholder = new Map();
+        categoryCounters = {};
+
+        const enabled = getEnabledDetectors();
+        const protectedTokens = [];
+
+        function protectMatch(matchedStr, prefix, categoryLabel) {
+          const placeholder = getOrCreatePlaceholder(matchedStr, prefix, categoryLabel);
+          const tokenKey = "\u0000PII_" + protectedTokens.length + "\u0000";
+          protectedTokens.push({ key: tokenKey, placeholder: placeholder });
+          return tokenKey;
+        }
+
+        let work = source;
+
+        // 0. Custom Dictionary (highest priority)
+        const customEntries = parseCustomDict();
+        for (let i = 0; i < customEntries.length; i++) {
+          const entry = customEntries[i];
+          const re = new RegExp(escapeRegExp(entry.word), "g");
+          work = work.replace(re, function (m) {
+            return protectMatch(m, entry.label, "カスタム辞書");
+          });
+        }
+
+        // 1. API Keys & Tokens (before email/phone/numbers)
+        if (enabled.secret) {
+          const secretPatterns = [
+            /\bBearer\s+[A-Za-z0-9\-._~+/]+=*/g,
+            /\b(?:sk-(?:proj-|live-|test-)?[A-Za-z0-9\-_]{16,}|ghp_[A-Za-z0-9]{20,}|github_pat_[A-Za-z0-9_]{20,}|AIza[0-9A-Za-z\-_]{20,}|xox[baprs]-[0-9A-Za-z\-]{16,}|AKIA[0-9A-Z]{16})\b/g
+          ];
+          secretPatterns.forEach(function (re) {
+            work = work.replace(re, function (m) {
+              return protectMatch(m, "SECRET", "APIキー・トークン");
+            });
+          });
+        }
+
+        // 2. Email Address
+        if (enabled.email) {
+          work = work.replace(/[A-Za-z0-9._%+\-]+@[A-Za-z0-9.\-]+\.[A-Za-z]{2,}/g, function (m) {
+            return protectMatch(m, "EMAIL", "メールアドレス");
+          });
+        }
+
+        // 3. Invoice Registration Number (T + 13 digits)
+        if (enabled.invoice) {
+          work = work.replace(/(?<![A-Za-z0-9])T[0-9]{13}(?![0-9])/g, function (m) {
+            return protectMatch(m, "INVOICE", "インボイス番号");
+          });
+        }
+
+        // 4. Credit Card & Bank Account patterns
+        if (enabled.finance) {
+          // 16-digit credit card (hyphen or space separated, or contiguous 16 digits starting with 3/4/5/6)
+          work = work.replace(/(?<![0-9])(?:[3-6][0-9]{3}[-\s][0-9]{4}[-\s][0-9]{4}[-\s][0-9]{4}|[3-6][0-9]{15})(?![0-9])/g, function (m) {
+            return protectMatch(m, "CARD", "クレジットカード");
+          });
+          // Japanese bank account line: 〇〇銀行 〇〇支店 普通 1234567
+          work = work.replace(/[一-龥ァ-ヶーA-Za-z0-9]{1,15}(?:銀行|信用金庫|信金|労金|農協)\s*[一-龥ァ-ヶーA-Za-z0-9]{1,15}(?:本店営業部|営業部|本店|支店|出張所)\s*(?:普通|当座|貯蓄|総合)?\s*(?:口座番号[:：]?\s*)?[0-9]{6,8}/g, function (m) {
+            return protectMatch(m, "BANK", "銀行口座");
+          });
+          // Standalone "口座番号：1234567" or "普通 1234567"
+          work = work.replace(/(?:口座番号|口座No\.?|普通|当座)\s*[:：]?\s*[0-9]{6,8}(?![0-9])/g, function (m) {
+            return protectMatch(m, "BANK", "銀行口座");
+          });
+        }
+
+        // 5. Postal Code (〒123-4567)
+        if (enabled.postal) {
+          work = work.replace(/〒\s?[0-9]{3}-[0-9]{4}|〒\s?[0-9]{7}(?![0-9])/g, function (m) {
+            return protectMatch(m, "POSTAL", "郵便番号");
+          });
+        }
+
+        // 6. Japanese Phone Numbers (mobile 070/080/090, IP 050, toll-free 0120/0800, landline 0x-xxxx-xxxx)
+        // Avoids matching dates (2026-12-09) or prices (120,000) because all JP phones start with 0 and follow strict group lengths.
+        if (enabled.phone) {
+          const phoneRegex = /(?<![0-9\-])(?:0(?:70|80|90|50)-?[0-9]{4}-?[0-9]{4}|0120-?[0-9]{3}-?[0-9]{3}|0800-?[0-9]{3}-?[0-9]{4}|0[1-9][0-9]{0,3}-[0-9]{1,4}-[0-9]{3,4}|\(0[1-9][0-9]{0,3}\)\s?[0-9]{1,4}-[0-9]{3,4})(?![0-9円年月日])/g;
+          work = work.replace(phoneRegex, function (m) {
+            return protectMatch(m, "PHONE", "電話番号");
+          });
+        }
+
+        // 7. My Number-like 12 digits (not preceded/followed by digits or currency/date units)
+        if (enabled.mynumber) {
+          work = work.replace(/(?<![0-9A-Za-z\-])(?:[0-9]{4}[-\s][0-9]{4}[-\s][0-9]{4}|[0-9]{12})(?![0-9円年月日])/g, function (m) {
+            return protectMatch(m, "MYNUM", "マイナンバー風12桁");
+          });
+        }
+
+        // 8. Japanese Company Names (前株・後株・有限・合同)
+        // Exclude hiragana particles (の/は/が/を/に/で/と等) to avoid over-capturing surrounding prose.
+        if (enabled.company) {
+          const corpTypes = "(?:株式会社|有限会社|合同会社|合資会社|合名会社|一般社団法人|一般財団法人)";
+          const nameBody = "[一-龥々ァ-ヶーA-Za-z0-9＆・\\-]{1,22}";
+          const companyRe = new RegExp(
+            "(?:" + corpTypes + "[\\s　]?" + nameBody + "|" + nameBody + "[\\s　]?" + corpTypes + ")",
+            "g"
+          );
+          work = work.replace(companyRe, function (m) {
+            const trimmed = m.trim();
+            if (trimmed.length <= 4) return m; // avoid bare "株式会社"
+            return protectMatch(trimmed, "COMPANY", "法人・会社名");
+          });
+        }
+
+        // 9. Honorific Person Names (〇〇様 / 〇〇さん / 〇〇氏)
+        if (enabled.person) {
+          // Matches Japanese surname/full name (1-6 chars, optional space between family & given name) + honorific
+          const personRe = /(?<![一-龥々ァ-ヶーぁ-んA-Za-z0-9])([一-龥々]{1,4}(?:[ 　][一-龥々ぁ-んァ-ヶー]{1,4})?|[ァ-ヶー]{2,8})(様|さん|氏)(?![一-龥々ァ-ヶーぁ-んA-Za-z0-9])/g;
+          work = work.replace(personRe, function (full, namePart, honorific) {
+            if (PERSON_STOPWORDS.has(full) || PERSON_STOPWORDS.has(namePart + honorific)) {
+              return full;
+            }
+            // Keep the honorific outside or inside? Keeping inside makes restoration natural and preserves grammar.
+            // Better: mask only the name part so "[PERSON_1]様" reads super naturally to LLMs!
+            const maskedName = protectMatch(namePart, "PERSON", "人名（敬称付き）");
+            return maskedName + honorific;
+          });
+        }
+
+        // Restore internal protection tokens into final [TAG_N] placeholders
+        for (let i = 0; i < protectedTokens.length; i++) {
+          work = work.split(protectedTokens[i].key).join(protectedTokens[i].placeholder);
+        }
+
+        els.maskedOutput.value = work;
+        updateCounts();
+        renderMappingTable();
+
+        const totalUnique = currentMapping.size;
+        let totalOccurrences = 0;
+        currentMapping.forEach(function (meta) {
+          totalOccurrences += meta.count;
+        });
+
+        els.maskStats.style.display = "flex";
+        if (totalUnique > 0) {
+          els.maskStats.className = "stats-bar";
+          els.maskStats.innerHTML =
+            "✅ マスク完了：<strong>" + totalUnique + "種類（計 " + totalOccurrences + "箇所）</strong>の機密・個人情報を置換しました。外部AIへ貼る前に目視でもご確認ください。";
+        } else {
+          els.maskStats.className = "stats-bar warn";
+          els.maskStats.innerHTML =
+            "ℹ️ 自動検知に該当する項目はありませんでした。固有の案件名や人名は右上の「カスタム辞書」へ追加すると確実に伏せ字化できます。";
+        }
+
+        showToast("自動マスクが完了しました（" + totalUnique + "種類）");
+      }
+
+      function escapeHtml(str) {
+        return str
+          .replace(/&/g, "&amp;")
+          .replace(/</g, "&lt;")
+          .replace(/>/g, "&gt;")
+          .replace(/"/g, "&quot;");
+      }
+
+      function renderMappingTable() {
+        els.mapCount.textContent = currentMapping.size + "件の置換";
+        if (currentMapping.size === 0) {
+          els.mappingTableBody.innerHTML =
+            '<tr><td colspan="4" class="empty-state">置換された項目はありません。</td></tr>';
+          return;
+        }
+        let rows = "";
+        currentMapping.forEach(function (meta, placeholder) {
+          rows +=
+            "<tr>" +
+            '<td><span class="code-tag">' + escapeHtml(placeholder) + "</span></td>" +
+            '<td><span class="cat-pill">' + escapeHtml(meta.category) + "</span></td>" +
+            "<td>" + escapeHtml(meta.value) + "</td>" +
+            '<td style="text-align:right; font-family:var(--font-mono);">' + meta.count + "</td>" +
+            "</tr>";
+        });
+        els.mappingTableBody.innerHTML = rows;
+      }
+
+      function runRestore() {
+        const aiText = els.aiResponseInput.value;
+        if (!aiText.trim()) {
+          showToast("AIの回答テキストを貼り付けてください");
+          return;
+        }
+        if (currentMapping.size === 0) {
+          showToast("先に STEP 1 で自動マスクを実行してください");
+          return;
+        }
+
+        let restored = aiText;
+        let restoredHits = 0;
+
+        currentMapping.forEach(function (meta, placeholder) {
+          if (restored.indexOf(placeholder) !== -1) {
+            const parts = restored.split(placeholder);
+            restoredHits += parts.length - 1;
+            restored = parts.join(meta.value);
+          }
+        });
+
+        els.restoredOutput.value = restored;
+        updateCounts();
+
+        // Check if any [TAG_N]-like placeholders remain unresolved
+        const leftoverMatches = restored.match(/\[[A-Z0-9_]+_[0-9]+\]/g) || [];
+        els.restoreStats.style.display = "flex";
+        if (leftoverMatches.length > 0) {
+          els.restoreStats.className = "stats-bar warn";
+          els.restoreStats.innerHTML =
+            "⚠️ <strong>" + restoredHits + "箇所</strong>を復元しましたが、未一致のタグが " +
+            leftoverMatches.length + "件 残っています（" + escapeHtml(leftoverMatches.join(", ")) + "）。AIがタグを書き換えた可能性があります。";
+        } else {
+          els.restoreStats.className = "stats-bar";
+          els.restoreStats.innerHTML =
+            "🔓 復元完了：<strong>" + restoredHits + "箇所</strong>のプレースホルダーを元の実名・数値に戻しました。";
+        }
+
+        showToast(restoredHits + "箇所を復元しました");
+      }
+
+      function copyToClipboard(text, successMsg) {
+        if (!text) {
+          showToast("コピーするテキストがありません");
+          return;
+        }
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          navigator.clipboard.writeText(text).then(
+            function () { showToast(successMsg); },
+            function () { fallbackCopy(text, successMsg); }
+          );
+        } else {
+          fallbackCopy(text, successMsg);
+        }
+      }
+
+      function fallbackCopy(text, successMsg) {
+        const tmp = document.createElement("textarea");
+        tmp.value = text;
+        tmp.style.position = "fixed";
+        tmp.style.opacity = "0";
+        document.body.appendChild(tmp);
+        tmp.select();
+        try {
+          document.execCommand("copy");
+          showToast(successMsg);
+        } catch (e) {
+          showToast("コピーに失敗しました。手動で選択してコピーしてください。");
+        }
+        document.body.removeChild(tmp);
+      }
+
+      function loadDemoSample() {
+        const sampleDict = "プロジェクト・アポロ=PROJECT\ninternal-portal.example.local=INTERNAL_URL";
+        if (!els.customDictInput.value.trim()) {
+          els.customDictInput.value = sampleDict;
+          saveCustomDict();
+        }
+        els.rawInput.value = [
+          "株式会社青空テクノロジー",
+          "営業部 佐藤 健太様",
+          "",
+          "いつも大変お世話になっております。合同会社ミライワークスの高橋美咲です。",
+          "「プロジェクト・アポロ」の2026年12月分お見積り・ご請求の件でご連絡いたしました。",
+          "",
+          "■ ご請求金額：480,000円（税込）※納期：2026-12-25",
+          "■ 適格請求書発行事業者登録番号：T1234567890123",
+          "■ お振込先：みずほ銀行 渋谷支店 普通 1234567",
+          "■ 郵送先：〒150-0002 東京都渋谷区道玄坂1-2-3",
+          "",
+          "ご不明点がございましたら、佐藤様より下記までご連絡いただけますと幸いです。",
+          "直通携帯：090-1234-5678 / 固定電話：03-5555-0199",
+          "メール：takahashi.misaki@mirai-works.co.jp",
+          "テスト環境確認用URL：internal-portal.example.local",
+          "検証用APIトークン：sk-proj-AbCdEf1234567890XyZaBcDeFg",
+          "",
+          "引き続きよろしくお願いいたします。"
+        ].join("\n");
+        updateCounts();
+        runMasking();
+      }
+
+      // Event bindings
+      document.getElementById("btnDemo").addEventListener("click", loadDemoSample);
+      document.getElementById("btnMask").addEventListener("click", runMasking);
+      document.getElementById("btnRestore").addEventListener("click", runRestore);
+
+      document.getElementById("btnCopyWithPrompt").addEventListener("click", function () {
+        const masked = els.maskedOutput.value;
+        if (!masked) {
+          showToast("先に自動マスクを実行してください");
+          return;
+        }
+        const promptHeader = [
+          "【重要ルール】以下の文章には機密保護のため [COMPANY_1] や [PERSON_1] のようなプレースホルダーが含まれています。",
+          "これらの [角括弧タグ] は絶対に書き換え・翻訳・省略・削除せず、そのままの表記を維持して回答を作成してください。",
+          "---",
+          ""
+        ].join("\n");
+        copyToClipboard(promptHeader + masked, "AI向け指示文付きでコピーしました！");
+      });
+
+      document.getElementById("btnCopyMasked").addEventListener("click", function () {
+        copyToClipboard(els.maskedOutput.value, "マスク済みテキストをコピーしました");
+      });
+
+      document.getElementById("btnCopyRestored").addEventListener("click", function () {
+        copyToClipboard(els.restoredOutput.value, "復元済みテキストをコピーしました");
+      });
+
+      document.getElementById("btnLoadMaskedToStep2").addEventListener("click", function () {
+        if (!els.maskedOutput.value) {
+          showToast("先に STEP 1 で自動マスクを実行してください");
+          return;
+        }
+        els.aiResponseInput.value = els.maskedOutput.value;
+        updateCounts();
+        showToast("Step 1 の結果をテスト貼り付けしました");
+      });
+
+      document.getElementById("btnClearInput").addEventListener("click", function () {
+        els.rawInput.value = "";
+        updateCounts();
+      });
+
+      document.getElementById("btnClearStep2").addEventListener("click", function () {
+        els.aiResponseInput.value = "";
+        els.restoredOutput.value = "";
+        els.restoreStats.style.display = "none";
+        updateCounts();
+      });
+
+      document.getElementById("btnClearAll").addEventListener("click", function () {
+        els.rawInput.value = "";
+        els.maskedOutput.value = "";
+        els.aiResponseInput.value = "";
+        els.restoredOutput.value = "";
+        els.maskStats.style.display = "none";
+        els.restoreStats.style.display = "none";
+        currentMapping = new Map();
+        valueToPlaceholder = new Map();
+        categoryCounters = {};
+        renderMappingTable();
+        updateCounts();
+        showToast("入力内容と対応表をすべてクリアしました");
+      });
+
+      document.getElementById("btnClearDict").addEventListener("click", function () {
+        els.customDictInput.value = "";
+        saveCustomDict();
+        showToast("カスタム辞書をクリアしました");
+      });
+
+      document.getElementById("btnCheckAll").addEventListener("click", function () {
+        document.querySelectorAll('#detectorList input[type="checkbox"]').forEach(function (b) {
+          b.checked = true;
+        });
+      });
+
+      document.getElementById("btnUncheckAll").addEventListener("click", function () {
+        document.querySelectorAll('#detectorList input[type="checkbox"]').forEach(function (b) {
+          b.checked = false;
+        });
+      });
+
+      els.rawInput.addEventListener("input", updateCounts);
+      els.aiResponseInput.addEventListener("input", updateCounts);
+      els.customDictInput.addEventListener("input", saveCustomDict);
+
+      // Init
+      loadCustomDict();
+      updateCounts();
+    })();
+  </script>
+
+<!-- WEB_DEMO_BOTTOM_CTA -->
+<section style="max-width:1160px;margin:24px auto 40px;padding:22px 24px;background:linear-gradient(135deg,#0f172a,#1e293b);border:1px solid #334155;border-radius:14px;color:#f1f5f9;font-family:system-ui,-apple-system,sans-serif;"><div style="display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:16px;"><div style="max-width:740px;"><div style="font-size:12px;color:#38bdf8;font-weight:700;margin-bottom:4px;">AI AUTO LAB — 次のステップ</div><h3 style="margin:0 0 6px;font-size:18px;color:#ffffff;">AI Privacy Shield（0円体験版） をもっと実務で使い倒す</h3><p style="margin:0;font-size:13.5px;color:#cbd5e1;">職種別・AI安全丸投げプロンプト15選・安全運用設計図・3秒目視チェックリスト・4業種辞書プリセット読込Pro版HTML</p></div><div style="display:flex;flex-wrap:wrap;gap:10px;"><a href="https://ochioyoutube.booth.pm/items/9343287" target="_blank" rel="noopener" style="background:#10b981;color:#022c22;text-decoration:none;font-weight:700;padding:11px 18px;border-radius:8px;font-size:14px;">Pro完全パック（モニター¥500・通常¥980） を見る</a><a href="https://ochioyoutube.booth.pm/items/9335611" target="_blank" rel="noopener" style="background:#334155;color:#f8fafc;text-decoration:none;font-weight:600;padding:11px 16px;border-radius:8px;font-size:13px;">ローカル保存ZIP版（¥0）</a></div></div></section>
+</body>
+</html>

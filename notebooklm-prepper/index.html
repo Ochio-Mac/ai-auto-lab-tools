@@ -1,0 +1,1737 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>NotebookLM Prepper — ソース一括整形・簡易PIIマスク ローカルツール（0円デモ版）</title>
+  <style>
+    :root {
+      --bg: #f4f6fb;
+      --surface: #ffffff;
+      --surface-alt: #f8fafc;
+      --border: #dde3ee;
+      --border-strong: #c3cde0;
+      --text: #182235;
+      --text-muted: #5a6780;
+      --primary: #3b5bdb;
+      --primary-hover: #2f4bc4;
+      --primary-soft: #eef2ff;
+      --accent: #0ea5e9;
+      --success: #15803d;
+      --success-bg: #ecfdf3;
+      --warn: #b45309;
+      --warn-bg: #fffbeb;
+      --danger: #b91c1c;
+      --danger-bg: #fef2f2;
+      --radius: 12px;
+      --radius-sm: 8px;
+      --shadow: 0 2px 10px rgba(24, 34, 53, 0.06);
+      --font-sans: "Hiragino Kaku Gothic ProN", "Hiragino Sans", "Yu Gothic UI", "Yu Gothic", "Meiryo", system-ui, -apple-system, sans-serif;
+      --font-mono: ui-monospace, "Cascadia Code", "SFMono-Regular", Consolas, "Liberation Mono", Menlo, monospace;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      font-family: var(--font-sans);
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.6;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    header {
+      background: linear-gradient(135deg, #1e293b 0%, #273766 60%, #314896 100%);
+      color: #ffffff;
+      padding: 20px 24px;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.12);
+    }
+
+    .header-inner {
+      max-width: 1440px;
+      margin: 0 auto;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 14px;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .brand-icon {
+      width: 42px;
+      height: 42px;
+      border-radius: 10px;
+      background: rgba(255, 255, 255, 0.14);
+      border: 1px solid rgba(255, 255, 255, 0.22);
+      display: grid;
+      place-items: center;
+      font-weight: 700;
+      font-size: 18px;
+      letter-spacing: -0.03em;
+      flex-shrink: 0;
+    }
+
+    .brand h1 {
+      margin: 0;
+      font-size: 20px;
+      font-weight: 700;
+      letter-spacing: -0.01em;
+    }
+
+    .brand p {
+      margin: 2px 0 0;
+      font-size: 12.5px;
+      color: #cbd5e1;
+    }
+
+    .badges {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      align-items: center;
+    }
+
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 5px 11px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 600;
+      background: rgba(255, 255, 255, 0.12);
+      border: 1px solid rgba(255, 255, 255, 0.2);
+      color: #f8fafc;
+    }
+
+    .badge.offline {
+      background: rgba(16, 185, 129, 0.2);
+      border-color: rgba(52, 211, 153, 0.45);
+      color: #d1fae5;
+    }
+
+    .dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: #34d399;
+      display: inline-block;
+    }
+
+    main {
+      max-width: 1440px;
+      margin: 20px auto 32px;
+      padding: 0 20px;
+    }
+
+    .workspace {
+      display: grid;
+      grid-template-columns: minmax(0, 1.05fr) minmax(0, 0.95fr);
+      gap: 20px;
+      align-items: start;
+    }
+
+    @media (max-width: 1024px) {
+      .workspace {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .panel {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+      overflow: hidden;
+    }
+
+    .panel-header {
+      padding: 14px 18px;
+      border-bottom: 1px solid var(--border);
+      background: var(--surface-alt);
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .panel-title {
+      margin: 0;
+      font-size: 15px;
+      font-weight: 700;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .panel-body {
+      padding: 18px;
+    }
+
+    .stack {
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+
+    .row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      align-items: center;
+    }
+
+    .grid-2 {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 12px;
+    }
+
+    .grid-3 {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 10px;
+    }
+
+    @media (max-width: 640px) {
+      .grid-2, .grid-3 {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    label.field {
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+      font-size: 12.5px;
+      font-weight: 600;
+      color: var(--text-muted);
+    }
+
+    input[type="text"],
+    input[type="date"],
+    select,
+    textarea {
+      width: 100%;
+      font-family: var(--font-sans);
+      font-size: 13.5px;
+      color: var(--text);
+      background: #ffffff;
+      border: 1px solid var(--border-strong);
+      border-radius: var(--radius-sm);
+      padding: 8px 10px;
+      transition: border-color 0.15s, box-shadow 0.15s;
+    }
+
+    input:focus, select:focus, textarea:focus {
+      outline: none;
+      border-color: var(--primary);
+      box-shadow: 0 0 0 3px rgba(59, 91, 219, 0.14);
+    }
+
+    textarea {
+      resize: vertical;
+      line-height: 1.55;
+    }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      border: 1px solid var(--border-strong);
+      background: #ffffff;
+      color: var(--text);
+      font-family: var(--font-sans);
+      font-size: 13px;
+      font-weight: 600;
+      padding: 8px 13px;
+      border-radius: var(--radius-sm);
+      cursor: pointer;
+      transition: all 0.15s;
+      white-space: nowrap;
+    }
+
+    .btn:hover {
+      background: #f1f5f9;
+      border-color: #94a3b8;
+    }
+
+    .btn-primary {
+      background: var(--primary);
+      border-color: var(--primary);
+      color: #ffffff;
+    }
+
+    .btn-primary:hover {
+      background: var(--primary-hover);
+      border-color: var(--primary-hover);
+    }
+
+    .btn-soft {
+      background: var(--primary-soft);
+      border-color: #c7d2fe;
+      color: #2f4bc4;
+    }
+
+    .btn-soft:hover {
+      background: #e0e7ff;
+    }
+
+    .btn-danger-ghost {
+      background: transparent;
+      border-color: transparent;
+      color: var(--danger);
+      padding: 5px 8px;
+      font-size: 12px;
+    }
+
+    .btn-danger-ghost:hover {
+      background: var(--danger-bg);
+      border-color: #fecaca;
+    }
+
+    .btn-sm {
+      padding: 5px 10px;
+      font-size: 12px;
+    }
+
+    .dropzone {
+      border: 2px dashed #9fb2d9;
+      border-radius: var(--radius);
+      background: #f8faff;
+      padding: 18px;
+      text-align: center;
+      transition: all 0.15s;
+      cursor: pointer;
+    }
+
+    .dropzone.dragover {
+      border-color: var(--primary);
+      background: #eef2ff;
+      transform: scale(1.005);
+    }
+
+    .dropzone-title {
+      font-size: 14px;
+      font-weight: 700;
+      color: var(--text);
+      margin: 0 0 4px;
+    }
+
+    .dropzone-sub {
+      font-size: 12px;
+      color: var(--text-muted);
+      margin: 0;
+    }
+
+    .source-list {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .source-card {
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      background: #ffffff;
+      overflow: hidden;
+    }
+
+    .source-card-head {
+      background: var(--surface-alt);
+      border-bottom: 1px solid var(--border);
+      padding: 8px 12px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .source-index {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 12.5px;
+      font-weight: 700;
+      color: var(--primary);
+    }
+
+    .source-card-body {
+      padding: 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .source-meta-grid {
+      display: grid;
+      grid-template-columns: 1.5fr 1fr 0.9fr;
+      gap: 8px;
+    }
+
+    @media (max-width: 640px) {
+      .source-meta-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .source-textarea {
+      min-height: 115px;
+      font-family: var(--font-mono);
+      font-size: 12.5px;
+    }
+
+    .source-footer-info {
+      display: flex;
+      justify-content: space-between;
+      font-size: 11.5px;
+      color: var(--text-muted);
+    }
+
+    .option-box {
+      background: var(--surface-alt);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      padding: 12px 14px;
+    }
+
+    .option-box h3 {
+      margin: 0 0 10px;
+      font-size: 13.5px;
+      font-weight: 700;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .check-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 8px 14px;
+    }
+
+    @media (max-width: 640px) {
+      .check-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    label.check {
+      display: flex;
+      align-items: flex-start;
+      gap: 8px;
+      font-size: 12.5px;
+      color: var(--text);
+      cursor: pointer;
+      user-select: none;
+    }
+
+    label.check input[type="checkbox"] {
+      margin-top: 3px;
+      accent-color: var(--primary);
+      width: 15px;
+      height: 15px;
+      flex-shrink: 0;
+    }
+
+    .pii-box {
+      border-color: #c7d2fe;
+      background: #f8faff;
+    }
+
+    .pii-box.active {
+      border-color: #818cf8;
+      background: #eef2ff;
+    }
+
+    .pill {
+      display: inline-flex;
+      align-items: center;
+      padding: 2px 8px;
+      border-radius: 999px;
+      font-size: 11.5px;
+      font-weight: 700;
+    }
+
+    .pill-info {
+      background: #e0f2fe;
+      color: #0369a1;
+    }
+
+    .pill-success {
+      background: var(--success-bg);
+      color: var(--success);
+    }
+
+    .pill-warn {
+      background: var(--warn-bg);
+      color: var(--warn);
+    }
+
+    .stats-bar {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 10px;
+    }
+
+    @media (max-width: 640px) {
+      .stats-bar {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+    }
+
+    .stat-card {
+      background: var(--surface-alt);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      padding: 10px 12px;
+    }
+
+    .stat-label {
+      font-size: 11.5px;
+      color: var(--text-muted);
+      font-weight: 600;
+    }
+
+    .stat-value {
+      font-size: 18px;
+      font-weight: 700;
+      color: var(--text);
+      margin-top: 2px;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .stat-sub {
+      font-size: 11px;
+      color: var(--text-muted);
+    }
+
+    .tabs {
+      display: flex;
+      gap: 4px;
+      border-bottom: 1px solid var(--border);
+      padding: 0 18px;
+      background: var(--surface-alt);
+    }
+
+    .tab-btn {
+      border: none;
+      background: transparent;
+      padding: 11px 14px;
+      font-family: var(--font-sans);
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--text-muted);
+      cursor: pointer;
+      border-bottom: 2px solid transparent;
+      transition: color 0.15s, border-color 0.15s;
+    }
+
+    .tab-btn.active {
+      color: var(--primary);
+      border-bottom-color: var(--primary);
+    }
+
+    .tab-content {
+      display: none;
+    }
+
+    .tab-content.active {
+      display: block;
+    }
+
+    .output-pre {
+      width: 100%;
+      min-height: 460px;
+      max-height: 640px;
+      font-family: var(--font-mono);
+      font-size: 12.5px;
+      line-height: 1.55;
+      background: #0f172a;
+      color: #e2e8f0;
+      border: 1px solid #1e293b;
+      border-radius: var(--radius-sm);
+      padding: 14px;
+      white-space: pre-wrap;
+      overflow: auto;
+      margin: 0;
+    }
+
+    .map-table-wrap {
+      max-height: 300px;
+      overflow: auto;
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+    }
+
+    table.map-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 12.5px;
+    }
+
+    table.map-table th,
+    table.map-table td {
+      padding: 8px 10px;
+      border-bottom: 1px solid var(--border);
+      text-align: left;
+      word-break: break-all;
+    }
+
+    table.map-table th {
+      background: var(--surface-alt);
+      font-weight: 700;
+      color: var(--text-muted);
+      position: sticky;
+      top: 0;
+    }
+
+    .code-tag {
+      font-family: var(--font-mono);
+      background: var(--primary-soft);
+      color: #2f4bc4;
+      padding: 2px 6px;
+      border-radius: 4px;
+      font-weight: 700;
+      font-size: 12px;
+    }
+
+    .prompt-card {
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      padding: 12px;
+      background: var(--surface-alt);
+      margin-bottom: 12px;
+    }
+
+    .prompt-card h4 {
+      margin: 0 0 6px;
+      font-size: 13.5px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .prompt-text {
+      font-family: var(--font-mono);
+      font-size: 12px;
+      background: #ffffff;
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 10px;
+      white-space: pre-wrap;
+      margin: 0;
+      color: var(--text);
+    }
+
+    .toast {
+      position: fixed;
+      right: 20px;
+      bottom: 20px;
+      background: #1e293b;
+      color: #ffffff;
+      padding: 11px 16px;
+      border-radius: var(--radius-sm);
+      font-size: 13px;
+      font-weight: 600;
+      box-shadow: 0 8px 24px rgba(15, 23, 42, 0.25);
+      opacity: 0;
+      transform: translateY(10px);
+      pointer-events: none;
+      transition: opacity 0.2s, transform 0.2s;
+      z-index: 100;
+    }
+
+    .toast.show {
+      opacity: 1;
+      transform: translateY(0);
+    }
+
+    footer.disclaimer {
+      max-width: 1440px;
+      margin: 0 auto 36px;
+      padding: 0 20px;
+    }
+
+    .disclaimer-card {
+      background: #ffffff;
+      border: 1px solid var(--border-strong);
+      border-left: 4px solid var(--warn);
+      border-radius: var(--radius-sm);
+      padding: 16px 18px;
+      font-size: 12.5px;
+      color: var(--text-muted);
+    }
+
+    .disclaimer-card h2 {
+      margin: 0 0 8px;
+      font-size: 13.5px;
+      color: var(--text);
+    }
+
+    .disclaimer-card ul {
+      margin: 0;
+      padding-left: 18px;
+    }
+
+    .disclaimer-card li {
+      margin-bottom: 4px;
+    }
+
+    .empty-note {
+      padding: 22px;
+      text-align: center;
+      color: var(--text-muted);
+      font-size: 13px;
+      background: var(--surface-alt);
+      border-radius: var(--radius-sm);
+      border: 1px dashed var(--border-strong);
+    }
+
+    .helper-text {
+      font-size: 11.5px;
+      color: var(--text-muted);
+      margin: 0;
+    }
+  </style>
+</head>
+<body>
+<!-- WEB_DEMO_TOP_BAR -->
+<div style="background:#020617;border-bottom:1px solid #1e293b;padding:10px 16px;font-family:system-ui,-apple-system,sans-serif;font-size:13px;color:#e2e8f0;display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px;"><div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;"><a href="../index.html" style="color:#38bdf8;text-decoration:none;font-weight:700;">← AI Auto Lab 無料Webツール一覧</a><span style="background:rgba(16,185,129,0.18);color:#6ee7b7;border:1px solid rgba(16,185,129,0.45);padding:2px 9px;border-radius:999px;font-size:11px;font-weight:700;">ログイン不要・外部送信ゼロ（ブラウザ完結）</span></div><div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;"><a href="https://note.com/holy_broom1209/n/n30ae995e2a70" target="_blank" rel="noopener" style="color:#cbd5e1;text-decoration:underline;">使い方・解説（note）</a><a href="https://ochioyoutube.booth.pm/items/9348808" target="_blank" rel="noopener" style="background:#f59e0b;color:#1e293b;text-decoration:none;font-weight:700;padding:5px 12px;border-radius:6px;font-size:12px;">BOOTH配布ページ（ZIPダウンロード・オフライン保存版）</a></div></div>
+
+  <header>
+    <div class="header-inner">
+      <div class="brand">
+        <div class="brand-icon" aria-hidden="true">NP</div>
+        <div>
+          <h1>NotebookLM Prepper <span style="font-size:13px;font-weight:500;opacity:0.85;">（0円ローカルデモ版）</span></h1>
+          <p>複数のメモ・文字起こし・CSVを、NotebookLMが正確に引用できる構造化Markdownへ一括整形＆簡易PIIマスク</p>
+        </div>
+      </div>
+      <div class="badges">
+        <span class="badge offline"><span class="dot"></span>完全オフライン動作・外部通信ゼロ</span>
+        <span class="badge">単一HTML完結</span>
+        <span class="badge">非公式・独立活用ツール</span>
+      </div>
+    </div>
+  </header>
+
+  <main>
+    <div class="workspace">
+      <!-- 左カラム：入力＆設定 -->
+      <section class="panel" aria-label="入力ソースと整形設定">
+        <div class="panel-header">
+          <h2 class="panel-title">1. ソース入力 ＆ 前処理設定</h2>
+          <div class="row">
+            <button type="button" class="btn btn-soft btn-sm" id="btnLoadSample">サンプル読込</button>
+            <button type="button" class="btn btn-sm" id="btnAddSource">＋ ソース追加</button>
+            <button type="button" class="btn btn-danger-ghost" id="btnClearAll">全クリア</button>
+          </div>
+        </div>
+
+        <div class="panel-body stack">
+          <!-- ドキュメント全体設定 -->
+          <div class="grid-2">
+            <label class="field">
+              まとめ資料タイトル（NotebookLMのソース名になります）
+              <input type="text" id="docTitle" value="プロジェクト統合ソース資料" placeholder="例：2026年12月 定例会議・関連資料まとめ">
+            </label>
+            <label class="field">
+              用途プリセット（AI向け読解ガイドに反映）
+              <select id="docPreset">
+                <option value="meeting">① 議事録・決定事項・ToDo抽出</option>
+                <option value="faq">② 社内マニュアル・FAQボット構築</option>
+                <option value="proposal">③ 営業提案書・競合比較・構成作成</option>
+                <option value="general">④ 汎用ナレッジ整理</option>
+              </select>
+            </label>
+          </div>
+
+          <!-- ドラッグ＆ドロップ -->
+          <div class="dropzone" id="dropzone" tabindex="0" role="button" aria-label="ファイルをドラッグ＆ドロップまたはクリックして読み込み">
+            <p class="dropzone-title">テキスト / Markdown / CSV / ログファイルをここにドラッグ＆ドロップ</p>
+            <p class="dropzone-sub">またはクリックして複数ファイルを選択（.txt / .md / .csv / .tsv / .log / .json 対応・すべてブラウザ内のみで読み込み）</p>
+            <input type="file" id="fileInput" multiple accept=".txt,.md,.markdown,.csv,.tsv,.log,.json,text/plain,text/csv,text/markdown" hidden>
+          </div>
+
+          <!-- ソース一覧 -->
+          <div id="sourceList" class="source-list"></div>
+
+          <!-- 整形・クリーンアップ設定 -->
+          <div class="option-box">
+            <h3>
+              <span>整形・ノイズ除去オプション</span>
+              <span class="pill pill-info">引用精度アップ</span>
+            </h3>
+            <div class="check-grid">
+              <label class="check">
+                <input type="checkbox" id="optCsvToTable" checked>
+                <span>CSV / TSV を自動でMarkdown表に変換</span>
+              </label>
+              <label class="check">
+                <input type="checkbox" id="optCompressLines" checked>
+                <span>連続空行・行末の余分な空白を整理</span>
+              </label>
+              <label class="check">
+                <input type="checkbox" id="optStripTimestamps">
+                <span>文字起こしタイムスタンプ（00:12:34 等）を除去</span>
+              </label>
+              <label class="check">
+                <input type="checkbox" id="optStripQuote">
+                <span>メール引用記号（&gt;）や連続装飾線を整理</span>
+              </label>
+              <label class="check">
+                <input type="checkbox" id="optIncludeToc" checked>
+                <span>先頭にメタデータ・目次・AI読解ガイドを付与</span>
+              </label>
+              <label class="check">
+                <input type="checkbox" id="optSourceBoundary" checked>
+                <span>出典区切りタグ（SOURCE_START / END）を明記</span>
+              </label>
+            </div>
+          </div>
+
+          <!-- 簡易PIIマスク設定 -->
+          <div class="option-box pii-box" id="piiBox">
+            <h3>
+              <span>簡易PIIマスク（個人情報・NGワード置換）</span>
+              <span class="pill pill-warn" id="piiStatusPill">OFF</span>
+            </h3>
+            <div class="stack" style="gap:10px;">
+              <label class="check" style="font-weight:700;">
+                <input type="checkbox" id="piiEnable">
+                <span>出力Markdownに対して簡易PIIマスクを有効にする</span>
+              </label>
+              <div class="check-grid">
+                <label class="check">
+                  <input type="checkbox" id="piiEmail" checked>
+                  <span>メールアドレス → [EMAIL_n]</span>
+                </label>
+                <label class="check">
+                  <input type="checkbox" id="piiPhone" checked>
+                  <span>電話番号 → [TEL_n]</span>
+                </label>
+                <label class="check">
+                  <input type="checkbox" id="piiZip" checked>
+                  <span>郵便番号 → [ZIP_n]</span>
+                </label>
+                <label class="check">
+                  <input type="checkbox" id="piiCustom" checked>
+                  <span>カスタムNGワード → [NG_n]</span>
+                </label>
+              </div>
+              <label class="field">
+                カスタムNGワード（社名・顧客名・個人名・案件コード等／カンマまたは改行区切り）
+                <textarea id="piiCustomWords" rows="2" placeholder="例：株式会社サンプル商事, 山田太郎, 案件コードA-99"></textarea>
+              </label>
+              <p class="helper-text">※ 同一文字列には同じプレースホルダー番号を割り当てます。復元マップは右側の「PII復元マップ」タブで確認できます。</p>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- 右カラム：プレビュー＆出力 -->
+      <section class="panel" aria-label="整形結果と出力">
+        <div class="panel-header">
+          <h2 class="panel-title">2. NotebookLM最適Markdown 出力</h2>
+          <div class="row">
+            <button type="button" class="btn btn-primary btn-sm" id="btnCopyMd">Markdownをコピー</button>
+            <button type="button" class="btn btn-soft btn-sm" id="btnDownloadMd">.md ダウンロード</button>
+            <button type="button" class="btn btn-sm" id="btnDownloadTxt">.txt 保存</button>
+          </div>
+        </div>
+
+        <div class="tabs" role="tablist">
+          <button type="button" class="tab-btn active" data-tab="preview" role="tab" aria-selected="true">整形プレビュー</button>
+          <button type="button" class="tab-btn" data-tab="piimap" role="tab" aria-selected="false">PII復元マップ <span id="piiCountBadge" class="pill pill-info" style="margin-left:4px;">0</span></button>
+          <button type="button" class="tab-btn" data-tab="prompts" role="tab" aria-selected="false">おためしプロンプト</button>
+        </div>
+
+        <div class="panel-body stack">
+          <!-- 統計バー -->
+          <div class="stats-bar">
+            <div class="stat-card">
+              <div class="stat-label">ソース数</div>
+              <div class="stat-value" id="statSources">0</div>
+              <div class="stat-sub">結合対象</div>
+            </div>
+            <div class="stat-card">
+              <div class="stat-label">総文字数</div>
+              <div class="stat-value" id="statChars">0</div>
+              <div class="stat-sub" id="statLines">0 行</div>
+            </div>
+            <div class="stat-card">
+              <div class="stat-label">推定トークン目安</div>
+              <div class="stat-value" id="statTokens">0</div>
+              <div class="stat-sub">日本語混在の概算</div>
+            </div>
+            <div class="stat-card">
+              <div class="stat-label">PIIマスク件数</div>
+              <div class="stat-value" id="statPii">0</div>
+              <div class="stat-sub" id="statPiiSub">未適用</div>
+            </div>
+          </div>
+
+          <!-- タブ1：プレビュー -->
+          <div class="tab-content active" id="tab-preview">
+            <pre class="output-pre" id="outputPreview"></pre>
+          </div>
+
+          <!-- タブ2：PII復元マップ＆逆復元 -->
+          <div class="tab-content" id="tab-piimap">
+            <div class="stack">
+              <div class="row" style="justify-content:space-between;">
+                <p class="helper-text">同じ文字列は同じIDで統一置換されます。AIの回答を元に戻す際の対応表としてご利用ください。</p>
+                <div class="row">
+                  <button type="button" class="btn btn-sm" id="btnCopyMap">対応表をコピー</button>
+                  <button type="button" class="btn btn-sm" id="btnDownloadMap">対応表(.txt)保存</button>
+                </div>
+              </div>
+              <div id="piiMapContainer"></div>
+
+              <div class="option-box">
+                <h3><span>簡易逆復元（AIの回答を元の表記へ戻す）</span></h3>
+                <div class="stack" style="gap:8px;">
+                  <textarea id="restoreInput" rows="4" placeholder="NotebookLMから返ってきたテキスト（[EMAIL_1] や [NG_1] を含む文章）をここに貼り付けると、現在の復元マップを使ってローカルで元に戻します。"></textarea>
+                  <div class="row">
+                    <button type="button" class="btn btn-soft btn-sm" id="btnRunRestore">プレースホルダーを復元</button>
+                    <button type="button" class="btn btn-sm" id="btnCopyRestored">復元結果をコピー</button>
+                  </div>
+                  <textarea id="restoreOutput" rows="4" readonly placeholder="復元されたテキストがここに表示されます"></textarea>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- タブ3：おためしプロンプト -->
+          <div class="tab-content" id="tab-prompts">
+            <p class="helper-text" style="margin-bottom:12px;">
+              整形した `.md` を NotebookLM へアップロードした直後にそのまま貼れる、ハルシネーション抑止付きのおためしプロンプトです（全3大ワークフロー完全版は同梱の設計図をご参照ください）。
+            </p>
+            <div class="prompt-card">
+              <h4>
+                <span>① 会議文字起こし → 決定事項・ToDo抽出</span>
+                <button type="button" class="btn btn-sm btn-copy-prompt" data-prompt="p1">コピー</button>
+              </h4>
+              <pre class="prompt-text" id="prompt-p1">あなたは優秀なプロジェクトマネージャーです。
+アップロードしたソースのみを根拠として、以下を日本語のMarkdown形式で整理してください。
+【厳守】ソースに記載がない事項は絶対に推測せず、「資料に記載なし」と明記してください。また、各項目には必ず出典（Source番号・日付）を括弧書きで付記してください。
+
+1. 会議の結論・決定事項（箇条書き）
+2. アクションアイテム一覧（タスク内容 / 担当者 / 期限 / 出典 の表形式）
+3. 未決事項・次回までに確認すべき論点</pre>
+            </div>
+            <div class="prompt-card">
+              <h4>
+                <span>② 社内マニュアル → 即答FAQドラフト生成</span>
+                <button type="button" class="btn btn-sm btn-copy-prompt" data-prompt="p2">コピー</button>
+              </h4>
+              <pre class="prompt-text" id="prompt-p2">あなたは社内ヘルプデスク担当者です。
+アップロードしたマニュアル・規定ソースのみを参照し、新入社員や現場担当者からよく聞かれる質問と回答（FAQ）を10問作成してください。
+【厳守】ソースに書かれていないルールや例外は創作せず、根拠が不足する場合は「資料に記載なし（担当部署へ要確認）」と記載してください。各回答の末尾に必ず出典（Source番号・見出し）を明記してください。</pre>
+            </div>
+            <div class="prompt-card">
+              <h4>
+                <span>③ 顧客情報・過去資料 → 提案ストーリー骨子</span>
+                <button type="button" class="btn btn-sm btn-copy-prompt" data-prompt="p3">コピー</button>
+              </h4>
+              <pre class="prompt-text" id="prompt-p3">あなたはBtoBの法人営業コンサルタントです。
+アップロードした顧客ヒアリングメモ・過去資料のみを根拠に、10枚構成の提案スライド骨子を作成してください。
+【厳守】ソースにない数値・事例・顧客課題は推測せず、「資料に記載なし（追加ヒアリング推奨）」と明記してください。
+各スライドについて「スライドタイトル」「伝えるべき要点（3点以内）」「根拠となる出典（Source番号）」を出力してください。</pre>
+            </div>
+          </div>
+        </div>
+      </section>
+    </div>
+  </main>
+
+  <footer class="disclaimer">
+    <div class="disclaimer-card">
+      <h2>免責事項・ご利用上の注意（必ずご確認ください）</h2>
+      <ul>
+        <li><strong>非公式・独立ツール：</strong>本ツール（NotebookLM Prepper）は Google および NotebookLM 非公式の独立した前処理補助ツールです。Google LLC との提携・公認・推奨関係はありません。</li>
+        <li><strong>完全オフライン処理：</strong>本ツールは単一HTMLファイルとしてブラウザ内メモリのみで動作し、外部サーバーへのデータ送信・アクセス解析・外部CDN読み込みを一切行いません。</li>
+        <li><strong>機密管理規程の確認必須：</strong>整形したファイルを NotebookLM 等の外部AIサービスへアップロードする可否・範囲については、必ずご自身または所属組織の情報セキュリティ規程・機密管理規程をご確認ください。</li>
+        <li><strong>人間による最終確認が必須：</strong>簡易PIIマスク機能は正規表現および指定ワード一致による補助であり、個人情報・機密情報の100%検知・匿名化を保証するものではありません。外部サービスへの投入前、およびAIの出力結果の利用前には、必ず人間による目視での最終確認を行ってください。</li>
+      </ul>
+    </div>
+  </footer>
+
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+  <script>
+    (function () {
+      "use strict";
+
+      const PRESET_GUIDES = {
+        meeting: "この資料は複数ソースを結合した会議・プロジェクト関連ドキュメントです。決定事項・担当者・期限を抽出する際は、必ず各セクションの [Source XX] および日付を根拠として明示し、記載のない事項は推測せず『資料に記載なし』と回答してください。",
+        faq: "この資料は社内マニュアル・業務規定・引き継ぎメモを統合したナレッジベースです。質問への回答時は該当する [Source XX] を明記し、規定に記載がない例外や判断基準は推測せず『資料に記載なし（担当部署へ要確認）』と回答してください。",
+        proposal: "この資料は顧客ヒアリングメモ・過去提案資料・比較表を統合した営業提案用ソースです。課題整理や提案骨子を作成する際は、ソースに記載された事実のみを根拠とし、不足情報は『資料に記載なし（追加確認推奨）』と明示してください。",
+        general: "この資料は複数ソースを1つの構造化Markdownに統合したナレッジドキュメントです。回答時は出典（Source番号・タイトル・日付）を明記し、ソース外の推測は行わず『資料に記載なし』と記載してください。"
+      };
+
+      const SOURCE_TYPES = [
+        "会議文字起こし・メモ",
+        "メール・チャット",
+        "社内マニュアル・規定",
+        "CSV・表データ",
+        "顧客ヒアリング・提案資料",
+        "その他テキスト"
+      ];
+
+      let nextId = 1;
+      let sources = [];
+      let currentPiiMap = []; // [{ token, original, category, count }]
+
+      const elDocTitle = document.getElementById("docTitle");
+      const elDocPreset = document.getElementById("docPreset");
+      const elDropzone = document.getElementById("dropzone");
+      const elFileInput = document.getElementById("fileInput");
+      const elSourceList = document.getElementById("sourceList");
+      const elOutputPreview = document.getElementById("outputPreview");
+
+      const elOptCsvToTable = document.getElementById("optCsvToTable");
+      const elOptCompressLines = document.getElementById("optCompressLines");
+      const elOptStripTimestamps = document.getElementById("optStripTimestamps");
+      const elOptStripQuote = document.getElementById("optStripQuote");
+      const elOptIncludeToc = document.getElementById("optIncludeToc");
+      const elOptSourceBoundary = document.getElementById("optSourceBoundary");
+
+      const elPiiBox = document.getElementById("piiBox");
+      const elPiiEnable = document.getElementById("piiEnable");
+      const elPiiStatusPill = document.getElementById("piiStatusPill");
+      const elPiiEmail = document.getElementById("piiEmail");
+      const elPiiPhone = document.getElementById("piiPhone");
+      const elPiiZip = document.getElementById("piiZip");
+      const elPiiCustom = document.getElementById("piiCustom");
+      const elPiiCustomWords = document.getElementById("piiCustomWords");
+
+      const elStatSources = document.getElementById("statSources");
+      const elStatChars = document.getElementById("statChars");
+      const elStatLines = document.getElementById("statLines");
+      const elStatTokens = document.getElementById("statTokens");
+      const elStatPii = document.getElementById("statPii");
+      const elStatPiiSub = document.getElementById("statPiiSub");
+      const elPiiCountBadge = document.getElementById("piiCountBadge");
+      const elPiiMapContainer = document.getElementById("piiMapContainer");
+
+      const elRestoreInput = document.getElementById("restoreInput");
+      const elRestoreOutput = document.getElementById("restoreOutput");
+      const elToast = document.getElementById("toast");
+
+      let toastTimer = null;
+      function showToast(msg) {
+        elToast.textContent = msg;
+        elToast.classList.add("show");
+        if (toastTimer) clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => {
+          elToast.classList.remove("show");
+        }, 2400);
+      }
+
+      function todayStr() {
+        const d = new Date();
+        const y = d.getFullYear();
+        const m = String(d.getMonth() + 1).padStart(2, "0");
+        const day = String(d.getDate()).padStart(2, "0");
+        return `${y}-${m}-${day}`;
+      }
+
+      function escapeHtml(str) {
+        return String(str)
+          .replace(/&/g, "&amp;")
+          .replace(/</g, "&lt;")
+          .replace(/>/g, "&gt;")
+          .replace(/"/g, "&quot;");
+      }
+
+      function escapeRegExp(str) {
+        return str.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+      }
+
+      function addSource(data) {
+        sources.push({
+          id: nextId++,
+          title: (data && data.title) || `ソース資料 ${sources.length + 1}`,
+          type: (data && data.type) || SOURCE_TYPES[0],
+          date: (data && data.date) || todayStr(),
+          note: (data && data.note) || "",
+          content: (data && data.content) || ""
+        });
+        renderSources();
+        rebuildOutput();
+      }
+
+      function removeSource(id) {
+        sources = sources.filter(s => s.id !== id);
+        if (sources.length === 0) {
+          addSource({ title: "ソース資料 1", content: "" });
+          return;
+        }
+        renderSources();
+        rebuildOutput();
+      }
+
+      function moveSource(index, delta) {
+        const target = index + delta;
+        if (target < 0 || target >= sources.length) return;
+        const tmp = sources[index];
+        sources[index] = sources[target];
+        sources[target] = tmp;
+        renderSources();
+        rebuildOutput();
+      }
+
+      function renderSources() {
+        elSourceList.innerHTML = "";
+        sources.forEach((src, idx) => {
+          const card = document.createElement("div");
+          card.className = "source-card";
+          const num = String(idx + 1).padStart(2, "0");
+
+          const typeOptions = SOURCE_TYPES.map(t =>
+            `<option value="${escapeHtml(t)}" ${src.type === t ? "selected" : ""}>${escapeHtml(t)}</option>`
+          ).join("");
+
+          card.innerHTML = `
+            <div class="source-card-head">
+              <span class="source-index">Source ${num}</span>
+              <div class="row" style="gap:4px;">
+                <button type="button" class="btn btn-sm" data-act="up" title="上へ移動" ${idx === 0 ? "disabled" : ""}>↑</button>
+                <button type="button" class="btn btn-sm" data-act="down" title="下へ移動" ${idx === sources.length - 1 ? "disabled" : ""}>↓</button>
+                <button type="button" class="btn btn-danger-ghost" data-act="del">削除</button>
+              </div>
+            </div>
+            <div class="source-card-body">
+              <div class="source-meta-grid">
+                <label class="field">
+                  ソース名・ファイル名
+                  <input type="text" data-field="title" value="${escapeHtml(src.title)}" placeholder="例：週次定例議事録メモ">
+                </label>
+                <label class="field">
+                  種別
+                  <select data-field="type">${typeOptions}</select>
+                </label>
+                <label class="field">
+                  対象日・作成日
+                  <input type="date" data-field="date" value="${escapeHtml(src.date)}">
+                </label>
+              </div>
+              <label class="field">
+                出典・補足メモ（任意：部署名・会議名・対象顧客など）
+                <input type="text" data-field="note" value="${escapeHtml(src.note)}" placeholder="例：営業部定例 / 参加者：佐藤・鈴木">
+              </label>
+              <label class="field">
+                本文（テキスト・文字起こし・CSVをそのまま貼り付け）
+                <textarea class="source-textarea" data-field="content" placeholder="ここにテキストやCSVを貼り付けてください...">${escapeHtml(src.content)}</textarea>
+              </label>
+              <div class="source-footer-info">
+                <span data-role="charcount">${src.content.length.toLocaleString()} 文字</span>
+                <span>${detectDelimiter(src.content) ? "CSV/TSV形式を検出" : "プレーンテキスト"}</span>
+              </div>
+            </div>
+          `;
+
+          card.querySelector('[data-act="up"]').addEventListener("click", () => moveSource(idx, -1));
+          card.querySelector('[data-act="down"]').addEventListener("click", () => moveSource(idx, 1));
+          card.querySelector('[data-act="del"]').addEventListener("click", () => removeSource(src.id));
+
+          card.querySelectorAll("[data-field]").forEach(input => {
+            input.addEventListener("input", () => {
+              const field = input.getAttribute("data-field");
+              src[field] = input.value;
+              if (field === "content") {
+                const countEl = card.querySelector('[data-role="charcount"]');
+                if (countEl) countEl.textContent = `${src.content.length.toLocaleString()} 文字`;
+              }
+              rebuildOutput();
+            });
+          });
+
+          elSourceList.appendChild(card);
+        });
+      }
+
+      // CSV / TSV 簡易判定とパース
+      function detectDelimiter(text) {
+        const lines = text.split(/\r?\n/).map(l => l.trim()).filter(Boolean);
+        if (lines.length < 2) return null;
+        const sample = lines.slice(0, Math.min(lines.length, 6));
+        const hasTabs = sample.every(l => l.includes("\t"));
+        if (hasTabs) {
+          const tabCounts = sample.map(l => l.split("\t").length);
+          if (tabCounts[0] >= 2 && tabCounts.every(c => c === tabCounts[0])) return "\t";
+        }
+        const commaCounts = sample.map(l => parseDelimitedLine(l, ",").length);
+        if (commaCounts[0] >= 2 && commaCounts.every(c => c === commaCounts[0])) return ",";
+        return null;
+      }
+
+      function parseDelimitedLine(line, delimiter) {
+        const result = [];
+        let cur = "";
+        let inQuotes = false;
+        for (let i = 0; i < line.length; i++) {
+          const ch = line[i];
+          if (inQuotes) {
+            if (ch === '"') {
+              if (line[i + 1] === '"') {
+                cur += '"';
+                i++;
+              } else {
+                inQuotes = false;
+              }
+            } else {
+              cur += ch;
+            }
+          } else {
+            if (ch === '"') {
+              inQuotes = true;
+            } else if (ch === delimiter) {
+              result.push(cur.trim());
+              cur = "";
+            } else {
+              cur += ch;
+            }
+          }
+        }
+        result.push(cur.trim());
+        return result;
+      }
+
+      function convertDelimitedToMarkdownTable(text, delimiter) {
+        const lines = text.split(/\r?\n/).map(l => l.trim()).filter(Boolean);
+        if (lines.length < 2) return text;
+        const rows = lines.map(l => parseDelimitedLine(l, delimiter));
+        const colCount = rows[0].length;
+        const escCell = cell => cell.replace(/\|/g, "\\|").replace(/\r?\n/g, " ");
+        const header = "| " + rows[0].map(escCell).join(" | ") + " |";
+        const sep = "| " + Array(colCount).fill("---").join(" | ") + " |";
+        const body = rows.slice(1).map(r => {
+          const padded = r.slice(0, colCount);
+          while (padded.length < colCount) padded.push("");
+          return "| " + padded.map(escCell).join(" | ") + " |";
+        });
+        return [header, sep, ...body].join("\n");
+      }
+
+      function cleanBodyText(raw, sourceType) {
+        let text = String(raw || "").replace(/\r\n/g, "\n").replace(/\r/g, "\n");
+
+        // CSV / TSV 自動表変換
+        if (elOptCsvToTable.checked) {
+          const delim = detectDelimiter(text);
+          if (delim && (sourceType === "CSV・表データ" || text.split("\n").filter(Boolean).length >= 2)) {
+            return convertDelimitedToMarkdownTable(text, delim);
+          }
+        }
+
+        if (elOptStripTimestamps.checked) {
+          // 行頭または括弧付きの 00:12:34 / 12:34 形式を除去
+          text = text.replace(/^[\[\(【]?\d{1,2}:\d{2}(?::\d{2})?[\]\)】]?\s*/gm, "");
+        }
+
+        if (elOptStripQuote.checked) {
+          // メール引用記号 > を整理
+          text = text.replace(/^[>＞]+\s?/gm, "");
+          // 長すぎる記号区切り線をシンプルな --- に統一
+          text = text.replace(/^[=\-_*~＝ー＿＊～]{6,}\s*$/gm, "---");
+        }
+
+        if (elOptCompressLines.checked) {
+          text = text
+            .split("\n")
+            .map(line => line.replace(/[ \t]+$/g, ""))
+            .join("\n")
+            .replace(/\n{3,}/g, "\n\n")
+            .trim();
+        }
+
+        return text;
+      }
+
+      // 簡易PIIマスク処理（同一文字列に同一トークンを割当）
+      function applyPiiMask(text) {
+        const mapping = new Map(); // original -> { token, original, category, count }
+        const counters = { EMAIL: 0, TEL: 0, ZIP: 0, NG: 0 };
+
+        function replaceWithToken(original, category) {
+          if (!original) return original;
+          if (mapping.has(original)) {
+            const entry = mapping.get(original);
+            entry.count += 1;
+            return entry.token;
+          }
+          counters[category] += 1;
+          const token = `[${category}_${counters[category]}]`;
+          mapping.set(original, { token, original, category, count: 1 });
+          return token;
+        }
+
+        let masked = text;
+
+        // 1. メールアドレス（カスタムNGワードより先に処理してドメイン部分破損を防ぐ）
+        if (elPiiEmail.checked) {
+          const emailRe = /[A-Za-z0-9._%+\-]+@[A-Za-z0-9.\-]+\.[A-Za-z]{2,}/g;
+          masked = masked.replace(emailRe, match => replaceWithToken(match, "EMAIL"));
+        }
+
+        // 2. 郵便番号（〒123-4567 または 123-4567）
+        if (elPiiZip.checked) {
+          const zipRe = /〒\s?\d{3}[-ー−]\d{4}|(?<![\d\-])\d{3}-\d{4}(?![\d\-])/g;
+          masked = masked.replace(zipRe, match => replaceWithToken(match, "ZIP"));
+        }
+
+        // 3. 電話番号（日本の携帯・固定・フリーダイヤル）
+        if (elPiiPhone.checked) {
+          const phoneRe = /(?<![\d\-])(?:0\d{1,4}[-ー−]\d{1,4}[-ー−]\d{3,4}|0(?:70|80|90|50|120)\d{7,8})(?![\d\-])/g;
+          masked = masked.replace(phoneRe, match => replaceWithToken(match, "TEL"));
+        }
+
+        // 4. カスタムNGワード（長いワード優先で部分一致衝突を防ぐ）
+        if (elPiiCustom.checked) {
+          const words = elPiiCustomWords.value
+            .split(/[,、\n\r]+/)
+            .map(w => w.trim())
+            .filter(Boolean)
+            .sort((a, b) => b.length - a.length);
+          const uniqueWords = Array.from(new Set(words));
+          uniqueWords.forEach(word => {
+            const re = new RegExp(escapeRegExp(word), "g");
+            masked = masked.replace(re, match => replaceWithToken(match, "NG"));
+          });
+        }
+
+        return {
+          text: masked,
+          map: Array.from(mapping.values())
+        };
+      }
+
+      function estimateTokens(text) {
+        if (!text) return 0;
+        // 日本語文字（ひらがな・カタカナ・漢字・全角記号）は約1.3文字/トークン、ASCIIは約4文字/トークンで概算
+        let jpCount = 0;
+        let asciiCount = 0;
+        for (let i = 0; i < text.length; i++) {
+          if (text.charCodeAt(i) > 127) jpCount++;
+          else asciiCount++;
+        }
+        return Math.ceil(jpCount / 1.3 + asciiCount / 4);
+      }
+
+      function rebuildOutput() {
+        const title = elDocTitle.value.trim() || "統合ソース資料";
+        const preset = elDocPreset.value;
+        const activeSources = sources.filter(s => s.content.trim().length > 0 || s.title.trim().length > 0);
+
+        const parts = [];
+
+        if (elOptIncludeToc.checked) {
+          parts.push(
+            "---",
+            `title: "${title.replace(/"/g, '\\"')}"`,
+            `generated_at: "${todayStr()}"`,
+            `source_count: ${activeSources.length}`,
+            `pii_masked: ${elPiiEnable.checked ? "true" : "false"}`,
+            "tool: NotebookLM Prepper (Local Offline)",
+            "---",
+            "",
+            `# ${title}`,
+            "",
+            "> **AI向け読解ガイド**: " + (PRESET_GUIDES[preset] || PRESET_GUIDES.general),
+            "",
+            "## 収録ソース目次",
+            ""
+          );
+
+          activeSources.forEach((src, i) => {
+            const num = String(i + 1).padStart(2, "0");
+            const datePart = src.date ? ` (${src.date})` : "";
+            const notePart = src.note.trim() ? ` — ${src.note.trim()}` : "";
+            parts.push(`- **[Source ${num}]** ${src.title.trim() || "無題"} [${src.type}]${datePart}${notePart}`);
+          });
+          parts.push("", "---", "");
+        } else {
+          parts.push(`# ${title}`, "");
+        }
+
+        activeSources.forEach((src, i) => {
+          const num = String(i + 1).padStart(2, "0");
+          const sTitle = src.title.trim() || `ソース資料 ${num}`;
+          const cleaned = cleanBodyText(src.content, src.type);
+
+          if (elOptSourceBoundary.checked) {
+            parts.push(`<!-- SOURCE_START id="Source_${num}" title="${sTitle.replace(/"/g, "'")}" date="${src.date || ""}" -->`);
+          }
+          parts.push(`## [Source ${num}] ${sTitle}`);
+          parts.push("");
+          parts.push(`- **種別**: ${src.type}`);
+          if (src.date) parts.push(`- **対象日**: ${src.date}`);
+          if (src.note.trim()) parts.push(`- **出典・補足**: ${src.note.trim()}`);
+          parts.push("");
+          parts.push(cleaned || "（本文未入力）");
+          parts.push("");
+          if (elOptSourceBoundary.checked) {
+            parts.push(`<!-- SOURCE_END id="Source_${num}" -->`);
+            parts.push("");
+          }
+          if (i < activeSources.length - 1) {
+            parts.push("---", "");
+          }
+        });
+
+        let finalMd = parts.join("\n").trim() + "\n";
+
+        if (elPiiEnable.checked) {
+          elPiiBox.classList.add("active");
+          elPiiStatusPill.textContent = "ON";
+          elPiiStatusPill.className = "pill pill-success";
+          const res = applyPiiMask(finalMd);
+          finalMd = res.text;
+          currentPiiMap = res.map;
+        } else {
+          elPiiBox.classList.remove("active");
+          elPiiStatusPill.textContent = "OFF";
+          elPiiStatusPill.className = "pill pill-warn";
+          currentPiiMap = [];
+        }
+
+        elOutputPreview.textContent = finalMd;
+
+        // 統計更新
+        const totalChars = finalMd.length;
+        const totalLines = finalMd.split("\n").length;
+        const estTokens = estimateTokens(finalMd);
+        const totalReplaced = currentPiiMap.reduce((sum, item) => sum + item.count, 0);
+
+        elStatSources.textContent = String(activeSources.length);
+        elStatChars.textContent = totalChars.toLocaleString();
+        elStatLines.textContent = `${totalLines.toLocaleString()} 行`;
+        elStatTokens.textContent = estTokens.toLocaleString();
+        elStatPii.textContent = totalReplaced.toLocaleString();
+        elStatPiiSub.textContent = elPiiEnable.checked
+          ? `${currentPiiMap.length} 種を置換済`
+          : "未適用（OFF）";
+        elPiiCountBadge.textContent = String(totalReplaced);
+
+        renderPiiMap();
+      }
+
+      function renderPiiMap() {
+        if (!elPiiEnable.checked) {
+          elPiiMapContainer.innerHTML = `<div class="empty-note">簡易PIIマスクは現在 OFF です。左側の「簡易PIIマスクを有効にする」をONにすると、ここに置換対応表が表示されます。</div>`;
+          return;
+        }
+        if (currentPiiMap.length === 0) {
+          elPiiMapContainer.innerHTML = `<div class="empty-note">マスク対象（メール・電話番号・郵便番号・カスタムNGワード）は検出されませんでした。</div>`;
+          return;
+        }
+        const rows = currentPiiMap.map(item => `
+          <tr>
+            <td><span class="code-tag">${escapeHtml(item.token)}</span></td>
+            <td>${escapeHtml(item.category)}</td>
+            <td>${escapeHtml(item.original)}</td>
+            <td>${item.count} 回</td>
+          </tr>
+        `).join("");
+
+        elPiiMapContainer.innerHTML = `
+          <div class="map-table-wrap">
+            <table class="map-table">
+              <thead>
+                <tr>
+                  <th style="width:120px;">置換トークン</th>
+                  <th style="width:80px;">区分</th>
+                  <th>元の文字列</th>
+                  <th style="width:70px;">回数</th>
+                </tr>
+              </thead>
+              <tbody>${rows}</tbody>
+            </table>
+          </div>
+        `;
+      }
+
+      function formatPiiMapText() {
+        if (currentPiiMap.length === 0) return "置換データはありません。";
+        const lines = [
+          "# NotebookLM Prepper PII復元マップ",
+          `作成日: ${todayStr()}`,
+          "※この対応表には元の個人情報・機密情報が含まれます。外部AIへアップロードせずローカルで厳重に管理してください。",
+          "",
+          "置換トークン\t区分\t元の文字列\t回数"
+        ];
+        currentPiiMap.forEach(item => {
+          lines.push(`${item.token}\t${item.category}\t${item.original}\t${item.count}`);
+        });
+        return lines.join("\n");
+      }
+
+      async function copyText(text, label) {
+        try {
+          if (navigator.clipboard && navigator.clipboard.writeText) {
+            await navigator.clipboard.writeText(text);
+          } else {
+            const ta = document.createElement("textarea");
+            ta.value = text;
+            ta.style.position = "fixed";
+            ta.style.opacity = "0";
+            document.body.appendChild(ta);
+            ta.select();
+            document.execCommand("copy");
+            document.body.removeChild(ta);
+          }
+          showToast(`${label}をコピーしました`);
+        } catch (e) {
+          showToast("コピーに失敗しました（ブラウザ権限をご確認ください）");
+        }
+      }
+
+      function downloadFile(filename, content, mimeType) {
+        const blob = new Blob([content], { type: mimeType });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement("a");
+        a.href = url;
+        a.download = filename;
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        setTimeout(() => URL.revokeObjectURL(url), 1000);
+        showToast(`${filename} を保存しました`);
+      }
+
+      function sanitizeFilename(name) {
+        return (name || "notebooklm_source")
+          .replace(/[\\/:*?"<>|]/g, "_")
+          .replace(/\s+/g, "_")
+          .slice(0, 60);
+      }
+
+      // ファイル読込処理
+      function handleFiles(fileList) {
+        const files = Array.from(fileList || []);
+        if (files.length === 0) return;
+
+        // 最初の1件が空の初期ソースだけなら置き換える
+        const hasOnlyEmptyInitial = sources.length === 1 && !sources[0].content.trim();
+        let loaded = 0;
+
+        files.forEach(file => {
+          const reader = new FileReader();
+          reader.onload = () => {
+            const text = String(reader.result || "");
+            const lower = file.name.toLowerCase();
+            const isCsv = lower.endsWith(".csv") || lower.endsWith(".tsv");
+            const dateStr = file.lastModified
+              ? new Date(file.lastModified).toISOString().slice(0, 10)
+              : todayStr();
+
+            const entry = {
+              id: nextId++,
+              title: file.name,
+              type: isCsv ? "CSV・表データ" : "その他テキスト",
+              date: dateStr,
+              note: `ファイル読込 (${(file.size / 1024).toFixed(1)} KB)`,
+              content: text
+            };
+
+            if (hasOnlyEmptyInitial && loaded === 0) {
+              sources = [entry];
+            } else {
+              sources.push(entry);
+            }
+            loaded++;
+            if (loaded === files.length) {
+              renderSources();
+              rebuildOutput();
+              showToast(`${files.length} 件のファイルを読み込みました`);
+            }
+          };
+          reader.readAsText(file, "UTF-8");
+        });
+      }
+
+      // サンプルデータ投入
+      function loadSampleData() {
+        elDocTitle.value = "A社向けAI導入プロジェクト_定例会議＆見積CSVまとめ";
+        elDocPreset.value = "meeting";
+        elPiiEnable.checked = true;
+        elPiiCustomWords.value = "株式会社アルファ商事, 佐藤健一";
+        elOptStripTimestamps.checked = true;
+        elOptCsvToTable.checked = true;
+
+        sources = [
+          {
+            id: nextId++,
+            title: "12月定例ミーティング文字起こしメモ",
+            type: "会議文字起こし・メモ",
+            date: todayStr(),
+            note: "参加者：佐藤健一（株式会社アルファ商事）、自社PM",
+            content:
+              "[00:01:12] 佐藤健一：本日は業務マニュアルのAI検索導入について相談したいです。\n" +
+              "[00:02:45] 自社PM：承知しました。まずは既存PDFとFAQ一覧を整理し、来週金曜までに試作デモをお見せします。\n" +
+              "[00:05:10] 佐藤健一：予算感は月額5万円以内で収めたいです。連絡先は sato.kenichi@alpha-sample.co.jp 、直通電話は 090-1234-5678 です。\n" +
+              "[00:06:30] 佐藤健一：郵送物があれば 〒100-0001 までお願いします。次回打ち合わせは来週水曜14時で確定しましょう。"
+          },
+          {
+            id: nextId++,
+            title: "対象業務リスト.csv",
+            type: "CSV・表データ",
+            date: todayStr(),
+            note: "ヒアリングシートより抜粋",
+            content:
+              "業務カテゴリ,月間問い合わせ件数,現状の課題,優先度\n" +
+              "経費精算ルール,45,領収書要件の質問が毎週重複,高\n" +
+              "勤怠・有給申請,30,パートスタッフからの電話確認が多い,高\n" +
+              "備品発注フロー,12,手順書が古く担当者に属人化,中"
+          }
+        ];
+
+        renderSources();
+        rebuildOutput();
+        showToast("サンプルデータを読み込みました（PIIマスクON）");
+      }
+
+      // イベントバインド
+      document.getElementById("btnAddSource").addEventListener("click", () => addSource());
+      document.getElementById("btnLoadSample").addEventListener("click", loadSampleData);
+      document.getElementById("btnClearAll").addEventListener("click", () => {
+        sources = [];
+        elPiiCustomWords.value = "";
+        elRestoreInput.value = "";
+        elRestoreOutput.value = "";
+        addSource({ title: "ソース資料 1", content: "" });
+        showToast("入力をクリアしました");
+      });
+
+      [
+        elDocTitle, elDocPreset,
+        elOptCsvToTable, elOptCompressLines, elOptStripTimestamps,
+        elOptStripQuote, elOptIncludeToc, elOptSourceBoundary,
+        elPiiEnable, elPiiEmail, elPiiPhone, elPiiZip, elPiiCustom, elPiiCustomWords
+      ].forEach(el => {
+        el.addEventListener("input", rebuildOutput);
+        el.addEventListener("change", rebuildOutput);
+      });
+
+      elDropzone.addEventListener("click", () => elFileInput.click());
+      elDropzone.addEventListener("keydown", e => {
+        if (e.key === "Enter" || e.key === " ") {
+          e.preventDefault();
+          elFileInput.click();
+        }
+      });
+      elFileInput.addEventListener("change", e => {
+        handleFiles(e.target.files);
+        elFileInput.value = "";
+      });
+      elDropzone.addEventListener("dragover", e => {
+        e.preventDefault();
+        elDropzone.classList.add("dragover");
+      });
+      elDropzone.addEventListener("dragleave", () => {
+        elDropzone.classList.remove("dragover");
+      });
+      elDropzone.addEventListener("drop", e => {
+        e.preventDefault();
+        elDropzone.classList.remove("dragover");
+        handleFiles(e.dataTransfer.files);
+      });
+
+      document.getElementById("btnCopyMd").addEventListener("click", () => {
+        copyText(elOutputPreview.textContent, "整形済みMarkdown");
+      });
+
+      document.getElementById("btnDownloadMd").addEventListener("click", () => {
+        const fname = sanitizeFilename(elDocTitle.value) + ".md";
+        downloadFile(fname, elOutputPreview.textContent, "text/markdown;charset=utf-8");
+      });
+
+      document.getElementById("btnDownloadTxt").addEventListener("click", () => {
+        const fname = sanitizeFilename(elDocTitle.value) + ".txt";
+        downloadFile(fname, elOutputPreview.textContent, "text/plain;charset=utf-8");
+      });
+
+      document.getElementById("btnCopyMap").addEventListener("click", () => {
+        copyText(formatPiiMapText(), "PII復元マップ");
+      });
+
+      document.getElementById("btnDownloadMap").addEventListener("click", () => {
+        downloadFile("pii_restore_map.txt", formatPiiMapText(), "text/plain;charset=utf-8");
+      });
+
+      document.getElementById("btnRunRestore").addEventListener("click", () => {
+        let txt = elRestoreInput.value;
+        if (!txt) {
+          elRestoreOutput.value = "";
+          return;
+        }
+        currentPiiMap.forEach(item => {
+          const re = new RegExp(escapeRegExp(item.token), "g");
+          txt = txt.replace(re, () => item.original);
+        });
+        elRestoreOutput.value = txt;
+        showToast("プレースホルダーを復元しました");
+      });
+
+      document.getElementById("btnCopyRestored").addEventListener("click", () => {
+        if (!elRestoreOutput.value) {
+          showToast("復元結果が空です");
+          return;
+        }
+        copyText(elRestoreOutput.value, "復元結果");
+      });
+
+      // タブ切替
+      document.querySelectorAll(".tab-btn").forEach(btn => {
+        btn.addEventListener("click", () => {
+          const target = btn.getAttribute("data-tab");
+          document.querySelectorAll(".tab-btn").forEach(b => {
+            b.classList.toggle("active", b === btn);
+            b.setAttribute("aria-selected", b === btn ? "true" : "false");
+          });
+          document.querySelectorAll(".tab-content").forEach(pane => {
+            pane.classList.toggle("active", pane.id === `tab-${target}`);
+          });
+        });
+      });
+
+      // おためしプロンプトコピー
+      document.querySelectorAll(".btn-copy-prompt").forEach(btn => {
+        btn.addEventListener("click", () => {
+          const id = btn.getAttribute("data-prompt");
+          const el = document.getElementById(`prompt-${id}`);
+          if (el) copyText(el.textContent, "プロンプト");
+        });
+      });
+
+      // 初期化：空ソースを1件用意
+      addSource({
+        title: "ソース資料 1",
+        type: SOURCE_TYPES[0],
+        date: todayStr(),
+        note: "",
+        content: ""
+      });
+    })();
+  </script>
+
+<!-- WEB_DEMO_BOTTOM_CTA -->
+<section style="max-width:1160px;margin:24px auto 40px;padding:22px 24px;background:linear-gradient(135deg,#0f172a,#1e293b);border:1px solid #334155;border-radius:14px;color:#f1f5f9;font-family:system-ui,-apple-system,sans-serif;"><div style="display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:16px;"><div style="max-width:740px;"><div style="font-size:12px;color:#38bdf8;font-weight:700;margin-bottom:4px;">AI AUTO LAB — 次のステップ</div><h3 style="margin:0 0 6px;font-size:18px;color:#ffffff;">NotebookLM Prepper（0円体験版） をもっと実務で使い倒す</h3><p style="margin:0;font-size:13.5px;color:#cbd5e1;">手元のPCに保存していつでもオフライン実行できるZIP版＆導入ガイド付き</p></div><div style="display:flex;flex-wrap:wrap;gap:10px;"><a href="https://ochioyoutube.booth.pm/items/9348808" target="_blank" rel="noopener" style="background:#10b981;color:#022c22;text-decoration:none;font-weight:700;padding:11px 18px;border-radius:8px;font-size:14px;">BOOTH配布ページ（ZIPダウンロード・オフライン保存版） を見る</a><a href="https://ochioyoutube.booth.pm/items/9348808" target="_blank" rel="noopener" style="background:#334155;color:#f8fafc;text-decoration:none;font-weight:600;padding:11px 16px;border-radius:8px;font-size:13px;">ローカル保存ZIP版（¥0）</a></div></div></section>
+</body>
+</html>

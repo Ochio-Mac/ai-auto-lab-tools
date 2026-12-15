@@ -1,0 +1,512 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>2026年末インボイス『2割特例終了→3割特例／簡易課税／原則課税』3方式手残り比較＆価格転嫁シミュレーター（0円ローカルHTML）</title>
+<style>
+  :root {
+    --bg: #0b1120;
+    --panel: #1e293b;
+    --panel-2: #0f172a;
+    --border: #334155;
+    --text: #f1f5f9;
+    --muted: #94a3b8;
+    --accent: #10b981;
+    --accent-2: #38bdf8;
+    --warn: #f59e0b;
+    --danger: #ef4444;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Hiragino Kaku Gothic ProN", "Yu Gothic UI", "Meiryo", sans-serif;
+    background: radial-gradient(circle at 10% 0%, rgba(56, 189, 248, 0.12), transparent 36%),
+                radial-gradient(circle at 90% 5%, rgba(16, 185, 129, 0.10), transparent 36%),
+                var(--bg);
+    color: var(--text);
+    line-height: 1.6;
+  }
+  header {
+    background: linear-gradient(135deg, #0f172a 0%, #1e3a8a 60%, #064e3b 100%);
+    border-bottom: 1px solid var(--border);
+    padding: 20px;
+  }
+  .header-inner {
+    max-width: 1180px;
+    margin: 0 auto;
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: center;
+    gap: 12px;
+  }
+  h1 { margin: 0 0 4px; font-size: 20px; line-height: 1.35; }
+  .sub { margin: 0; font-size: 13px; color: #cbd5e1; }
+  .badges { display: flex; flex-wrap: wrap; gap: 8px; }
+  .badge {
+    display: inline-flex; align-items: center; padding: 4px 10px;
+    border-radius: 999px; font-size: 12px; font-weight: 700;
+    background: rgba(16, 185, 129, 0.18); color: #6ee7b7;
+    border: 1px solid rgba(16, 185, 129, 0.45);
+  }
+  .badge-blue {
+    background: rgba(56, 189, 248, 0.16); color: #7dd3fc;
+    border-color: rgba(56, 189, 248, 0.45);
+  }
+  main {
+    max-width: 1180px;
+    margin: 20px auto;
+    padding: 0 16px 48px;
+    display: grid;
+    gap: 18px;
+  }
+  .preset-bar {
+    display: flex; flex-wrap: wrap; align-items: center; gap: 8px;
+    background: var(--panel-2); border: 1px solid var(--border);
+    border-radius: 12px; padding: 12px 14px;
+  }
+  .preset-bar span { font-size: 12.5px; color: var(--muted); font-weight: 700; margin-right: 4px; }
+  button {
+    font-family: inherit; cursor: pointer; border: 1px solid var(--border);
+    background: var(--panel); color: var(--text); border-radius: 8px;
+    padding: 7px 12px; font-size: 12.5px; font-weight: 600; transition: 0.15s ease;
+  }
+  button:hover { border-color: var(--accent-2); background: #263449; }
+  .btn-primary {
+    background: var(--accent); color: #022c22; border-color: var(--accent); font-weight: 700;
+  }
+  .btn-primary:hover { background: #34d399; border-color: #34d399; }
+  .grid-2 {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(340px, 1fr));
+    gap: 18px;
+  }
+  .card {
+    background: var(--panel); border: 1px solid var(--border);
+    border-radius: 14px; padding: 18px;
+  }
+  .card h2 {
+    margin: 0 0 14px; font-size: 16px; color: #f8fafc;
+    display: flex; align-items: center; justify-content: space-between; gap: 8px;
+  }
+  .field { margin-bottom: 13px; }
+  .field label { display: block; font-size: 13px; font-weight: 700; color: #e2e8f0; margin-bottom: 5px; }
+  .field small { display: block; font-size: 11.5px; color: var(--muted); margin-top: 3px; }
+  input[type="number"], select {
+    width: 100%; padding: 9px 11px; border-radius: 8px; border: 1px solid var(--border);
+    background: var(--panel-2); color: var(--text); font-size: 14px; font-family: inherit;
+  }
+  input:focus, select:focus { outline: none; border-color: var(--accent-2); }
+  .inline-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .best-banner {
+    background: rgba(16, 185, 129, 0.14);
+    border: 1px solid rgba(16, 185, 129, 0.45);
+    border-radius: 12px;
+    padding: 14px;
+    margin-bottom: 14px;
+  }
+  .best-banner strong { display: block; color: #6ee7b7; font-size: 14px; margin-bottom: 4px; }
+  .best-banner p { margin: 0; font-size: 13px; color: #e2e8f0; }
+  table { width: 100%; border-collapse: collapse; font-size: 13px; }
+  th, td {
+    text-align: left; padding: 10px 8px; border-bottom: 1px solid var(--border);
+  }
+  th { color: var(--muted); font-weight: 700; font-size: 12px; }
+  tr.is-best { background: rgba(16, 185, 129, 0.10); }
+  tr.is-disabled { opacity: 0.52; }
+  .pill {
+    display: inline-block; padding: 2px 8px; border-radius: 999px; font-size: 11px; font-weight: 700;
+  }
+  .pill-best { background: rgba(16, 185, 129, 0.25); color: #6ee7b7; }
+  .pill-ref { background: rgba(148, 163, 184, 0.2); color: #cbd5e1; }
+  .pill-off { background: rgba(239, 68, 68, 0.2); color: #fca5a5; }
+  .note-box {
+    background: var(--panel-2); border: 1px solid var(--border);
+    border-radius: 10px; padding: 12px 14px; font-size: 12.8px; color: #cbd5e1;
+  }
+  .note-box ul { margin: 6px 0 0 18px; padding: 0; }
+  .prompt-box {
+    background: var(--panel-2); border: 1px solid var(--border);
+    border-radius: 10px; padding: 12px;
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    font-size: 12.5px; white-space: pre-wrap; color: #e2e8f0;
+  }
+  .disclaimer {
+    background: rgba(15, 23, 42, 0.92); border: 1px solid #475569;
+    border-radius: 12px; padding: 14px 16px; font-size: 12.5px; color: #cbd5e1;
+  }
+  @media (max-width: 640px) { .inline-2 { grid-template-columns: 1fr; } }
+</style>
+</head>
+<body>
+<!-- WEB_DEMO_TOP_BAR -->
+<div style="background:#020617;border-bottom:1px solid #1e293b;padding:10px 16px;font-family:system-ui,-apple-system,sans-serif;font-size:13px;color:#e2e8f0;display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px;"><div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;"><a href="../index.html" style="color:#38bdf8;text-decoration:none;font-weight:700;">← AI Auto Lab 無料Webツール一覧</a><span style="background:rgba(16,185,129,0.18);color:#6ee7b7;border:1px solid rgba(16,185,129,0.45);padding:2px 9px;border-radius:999px;font-size:11px;font-weight:700;">ログイン不要・外部送信ゼロ（ブラウザ完結）</span></div><div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;"><a href="https://note.com/holy_broom1209" target="_blank" rel="noopener" style="color:#cbd5e1;text-decoration:underline;">使い方・解説（note）</a><a href="https://ochioyoutube.booth.pm/items/9352012" target="_blank" rel="noopener" style="background:#f59e0b;color:#1e293b;text-decoration:none;font-weight:700;padding:5px 12px;border-radius:6px;font-size:12px;">関連：ローカル経理クリーナーPro（¥500）</a></div></div>
+
+<header>
+  <div class="header-inner">
+    <div>
+      <h1>2026年末インボイス『2割特例終了→3割特例／簡易課税／原則課税』3方式比較シミュレーター</h1>
+      <p class="sub">令和8年度税制改正準拠：個人事業主3割特例（2027〜2028年）・未登録仕入控除（70%/50%/30%）・簡易課税移行＆価格転嫁率を一括比較</p>
+    </div>
+    <div class="badges">
+      <span class="badge">完全オフライン・外部送信ゼロ</span>
+      <span class="badge badge-blue">令和8年度税制改正対応</span>
+    </div>
+  </div>
+</header>
+
+<main>
+  <section class="preset-bar">
+    <span>1クリック試算プリセット：</span>
+    <button type="button" onclick="applyPreset('std_service')">個人・2027年・売上500万・サービス業(第5種)</button>
+    <button type="button" onclick="applyPreset('low_expense')">個人・2027年・売上800万・経費100万(高利益)</button>
+    <button type="button" onclick="applyPreset('high_expense')">個人・2027年・売上600万・仕入450万(原則有利例)</button>
+    <button type="button" onclick="applyPreset('corp_2027')">一人社長法人・2027年(3割特例対象外)</button>
+  </section>
+
+  <section class="grid-2">
+    <div class="card">
+      <h2>1. 事業・売上見込み条件を入力</h2>
+
+      <div class="inline-2">
+        <div class="field">
+          <label for="entityType">事業形態</label>
+          <select id="entityType" onchange="recalc()">
+            <option value="sole">個人事業主・フリーランス</option>
+            <option value="corp">法人（一人社長・小規模法人）</option>
+          </select>
+          <small>※3割特例は個人限定（法人は対象外）</small>
+        </div>
+        <div class="field">
+          <label for="targetYear">比較したい対象年（課税期間）</label>
+          <select id="targetYear" onchange="recalc()">
+            <option value="2026">2026年（令和8年：2割特例ラスト）</option>
+            <option value="2027" selected>2027年（令和9年：3割特例1年目）</option>
+            <option value="2028">2028年（令和10年：3割特例2年目）</option>
+            <option value="2029">2029年（令和11年：特例終了後）</option>
+            <option value="2030">2030年（令和12年）</option>
+            <option value="2031">2031年（令和13年）</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="inline-2">
+        <div class="field">
+          <label for="salesYen">年間課税売上（万円）</label>
+          <input type="number" id="salesYen" value="500" min="0" max="50000" step="10" oninput="recalc()">
+        </div>
+        <div class="field">
+          <label for="taxMode">入力金額の税込／税抜</label>
+          <select id="taxMode" onchange="recalc()">
+            <option value="excl" selected>税抜金額で入力</option>
+            <option value="incl">税込金額（10%込）で入力</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="inline-2">
+        <div class="field">
+          <label for="expenseYen">年間課税仕入・経費（万円）</label>
+          <input type="number" id="expenseYen" value="200" min="0" max="50000" step="10" oninput="recalc()">
+          <small>給与・減価償却以外の課税仕入目安</small>
+        </div>
+        <div class="field">
+          <label for="regRatio">仕入先のインボイス登録割合（%）</label>
+          <input type="number" id="regRatio" value="80" min="0" max="100" step="5" oninput="recalc()">
+          <small>未登録先への経過控除率を自動反映</small>
+        </div>
+      </div>
+
+      <div class="field">
+        <label for="businessType">簡易課税の業種区分（みなし仕入率）</label>
+        <select id="businessType" onchange="recalc()">
+          <option value="0.90">第1種：卸売業（みなし仕入率 90%）</option>
+          <option value="0.80">第2種：小売業（みなし仕入率 80%）</option>
+          <option value="0.70">第3種：製造業・建設業等（みなし仕入率 70%）</option>
+          <option value="0.60">第4種：飲食業・その他事業（みなし仕入率 60%）</option>
+          <option value="0.50" selected>第5種：サービス業・IT・制作・コンサル等（みなし仕入率 50%）</option>
+          <option value="0.40">第6種：不動産業（みなし仕入率 40%）</option>
+        </select>
+      </div>
+
+      <div class="note-box">
+        <strong>令和8年度改正・経過措置スケジュール（参考）</strong>
+        <ul>
+          <li><strong>2割特例</strong>：個人は2026年分まで、法人は2026年9月30日を含む事業年度まで。</li>
+          <li><strong>3割特例</strong>：個人事業主の2027年・2028年分限定（基準期間課税売上1,000万以下等の要件あり・事前届出不要）。</li>
+          <li><strong>未登録仕入控除</strong>：〜2026/9月 80% → 2026/10〜2028/9月 <strong>70%</strong> → 2028/10〜2030/9月 <strong>50%</strong> → 〜2031/9月 <strong>30%</strong>。</li>
+          <li><strong>簡易課税への移行緩和</strong>：2割/3割特例の翌課税期間は、その翌期間の申告期限まで届出提出可。</li>
+        </ul>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>2. 3方式 概算納税額・手残り差額・価格転嫁率</h2>
+
+      <div class="best-banner" id="bestBanner"></div>
+
+      <table>
+        <thead>
+          <tr>
+            <th>計算方式</th>
+            <th>概算消費税額</th>
+            <th>2割特例比の差額</th>
+            <th>手取り維持 価格転嫁率</th>
+          </tr>
+        </thead>
+        <tbody id="compareBody"></tbody>
+      </table>
+
+      <div class="note-box" style="margin-top:14px;" id="transitionAdvice"></div>
+    </div>
+  </section>
+
+  <section class="grid-2">
+    <div class="card">
+      <h2>3. 計算条件と安全チェックメモ</h2>
+      <div class="note-box" id="detailNotes"></div>
+    </div>
+
+    <div class="card">
+      <h2>
+        <span>4. 価格改定・税理士相談用メモ（個人情報なし）</span>
+        <button type="button" class="btn-primary" onclick="copyMemo()">コピーする</button>
+      </h2>
+      <div class="prompt-box" id="memoBox"></div>
+      <div id="copyStatus" style="font-size:12px;color:#34d399;margin-top:8px;min-height:18px;"></div>
+    </div>
+  </section>
+
+  <section class="disclaimer">
+    <strong>【免責事項（税理士法52条に基づくご案内）】</strong>
+    本ツールは、令和8年度税制改正（国税庁公表資料ベース）の一般的枠組みに基づく<strong>単一業種・標準税率10%モデルの概算参考シミュレーター</strong>であり、個別の税務相談・申告判断を行うものではありません。軽減税率（8%）の混在、2割/3割特例・簡易課税の適用要件（基準期間売上高1,000万円以下や高額特定資産の制限等）、各種届出書の提出期限については、必ず国税庁の公式案内または顧問税理士・所轄税務署にご確認ください。
+  </section>
+</main>
+
+<script>
+(function () {
+  // 暦年加重平均の未登録仕入控除率（令和8年度改正ベース）
+  const UNREG_CREDIT_BY_YEAR = {
+    2026: 0.775,
+    2027: 0.70,
+    2028: 0.65,
+    2029: 0.50,
+    2030: 0.45,
+    2031: 0.225,
+    2032: 0.0
+  };
+
+  function fmtYen(v) {
+    const r = Math.round(v);
+    if (r < 0) return "▲" + Math.abs(r).toLocaleString("ja-JP") + "円（還付見込）";
+    return r.toLocaleString("ja-JP") + "円";
+  }
+
+  function fmtSignedDiff(diff) {
+    const r = Math.round(diff);
+    if (r === 0) return "±0円";
+    if (r > 0) return "+" + r.toLocaleString("ja-JP") + "円（負担減）";
+    return "-" + Math.abs(r).toLocaleString("ja-JP") + "円（負担増）";
+  }
+
+  window.applyPreset = function (key) {
+    if (key === "std_service") {
+      document.getElementById("entityType").value = "sole";
+      document.getElementById("targetYear").value = "2027";
+      document.getElementById("salesYen").value = 500;
+      document.getElementById("taxMode").value = "excl";
+      document.getElementById("expenseYen").value = 200;
+      document.getElementById("regRatio").value = 80;
+      document.getElementById("businessType").value = "0.50";
+    } else if (key === "low_expense") {
+      document.getElementById("entityType").value = "sole";
+      document.getElementById("targetYear").value = "2027";
+      document.getElementById("salesYen").value = 800;
+      document.getElementById("taxMode").value = "excl";
+      document.getElementById("expenseYen").value = 100;
+      document.getElementById("regRatio").value = 90;
+      document.getElementById("businessType").value = "0.50";
+    } else if (key === "high_expense") {
+      document.getElementById("entityType").value = "sole";
+      document.getElementById("targetYear").value = "2027";
+      document.getElementById("salesYen").value = 600;
+      document.getElementById("taxMode").value = "excl";
+      document.getElementById("expenseYen").value = 450;
+      document.getElementById("regRatio").value = 95;
+      document.getElementById("businessType").value = "0.50";
+    } else if (key === "corp_2027") {
+      document.getElementById("entityType").value = "corp";
+      document.getElementById("targetYear").value = "2027";
+      document.getElementById("salesYen").value = 800;
+      document.getElementById("taxMode").value = "excl";
+      document.getElementById("expenseYen").value = 250;
+      document.getElementById("regRatio").value = 85;
+      document.getElementById("businessType").value = "0.50";
+    }
+    recalc();
+  };
+
+  window.recalc = function () {
+    const entity = document.getElementById("entityType").value;
+    const year = parseInt(document.getElementById("targetYear").value, 10);
+    const rawSalesMan = Math.max(0, parseFloat(document.getElementById("salesYen").value) || 0);
+    const rawExpenseMan = Math.max(0, parseFloat(document.getElementById("expenseYen").value) || 0);
+    const taxMode = document.getElementById("taxMode").value;
+    const regRatioPct = Math.min(100, Math.max(0, parseFloat(document.getElementById("regRatio").value) || 0));
+    const deemedRate = parseFloat(document.getElementById("businessType").value);
+
+    const rawSales = rawSalesMan * 10000;
+    const rawExpense = rawExpenseMan * 10000;
+
+    const netSales = taxMode === "incl" ? rawSales / 1.10 : rawSales;
+    const grossSales = taxMode === "incl" ? rawSales : rawSales * 1.10;
+    const netExpense = taxMode === "incl" ? rawExpense / 1.10 : rawExpense;
+
+    const salesTax = netSales * 0.10;
+    const expTaxBase = netExpense * 0.10;
+    const regRatio = regRatioPct / 100;
+    const unregCredit = UNREG_CREDIT_BY_YEAR[year] ?? 0;
+
+    // 4方式の納税額
+    const tax20 = salesTax * 0.20;
+    const is30Eligible = entity === "sole" && (year === 2027 || year === 2028);
+    const tax30 = salesTax * 0.30;
+    const taxSimple = salesTax * (1 - deemedRate);
+    const creditableExpTax = expTaxBase * (regRatio + (1 - regRatio) * unregCredit);
+    const taxGeneral = salesTax - creditableExpTax;
+
+    function calcPassThrough(tax, k) {
+      if (grossSales <= 0) return 0;
+      const retentionRate = 1 - (0.10 / 1.10) * k;
+      return ((Math.max(0, tax - tax20) / retentionRate) / grossSales) * 100;
+    }
+
+    const candidates = [
+      {
+        id: "tax30",
+        name: "3割特例（個人2027〜28限定）",
+        eligible: is30Eligible,
+        tax: tax30,
+        passThrough: calcPassThrough(tax30, 0.30),
+        reasonOff: entity === "corp" ? "法人は対象外" : (year === 2026 ? "2026年は2割特例期間" : "2029年以降は終了")
+      },
+      {
+        id: "simple",
+        name: `簡易課税（みなし率 ${Math.round(deemedRate * 100)}%）`,
+        eligible: true,
+        tax: taxSimple,
+        passThrough: calcPassThrough(taxSimple, 1 - deemedRate),
+        reasonOff: ""
+      },
+      {
+        id: "general",
+        name: "原則課税（実額計算）",
+        eligible: true,
+        tax: taxGeneral,
+        passThrough: calcPassThrough(taxGeneral, 1.0),
+        reasonOff: ""
+      }
+    ];
+
+    const eligibleList = candidates.filter(c => c.eligible);
+    const best = eligibleList.reduce((a, b) => (a.tax <= b.tax ? a : b));
+
+    // バナー表示
+    const banner = document.getElementById("bestBanner");
+    if (grossSales <= 0) {
+      banner.innerHTML = "<strong>売上金額を入力してください</strong><p>年間課税売上を入力すると3方式の納税額比較が表示されます。</p>";
+    } else if (year === 2026) {
+      banner.innerHTML = `<strong>2026年（令和8年）は「2割特例（概算 ${fmtYen(tax20)}）」が対象期間です</strong><p>2027年以降に備え、個人事業主は3割特例、法人は簡易課税・原則課税の比較を事前に確認しておきましょう。</p>`;
+    } else {
+      const diffBestVs20 = tax20 - best.tax; // 負なら2割より増税
+      banner.innerHTML = `<strong>${year}年の最有利候補：${best.name}（概算 ${fmtYen(best.tax)}）</strong><p>2割特例（参考 ${fmtYen(tax20)}）と比べて差額 <strong>${fmtSignedDiff(diffBestVs20)}</strong>。手取り維持のための価格転嫁目安は <strong>+${best.passThrough.toFixed(2)}%</strong> です。</p>`;
+    }
+
+    // テーブル描画（参考として2割特例を先頭に置く）
+    let rowsHtml = `
+      <tr>
+        <td>2割特例（参考：〜2026年） <span class="pill pill-ref">基準</span></td>
+        <td><strong>${fmtYen(tax20)}</strong></td>
+        <td>±0円</td>
+        <td>0.00%</td>
+      </tr>
+    `;
+
+    candidates.forEach(c => {
+      const isBest = c.eligible && c.id === best.id && grossSales > 0 && year >= 2027;
+      const trCls = !c.eligible ? "is-disabled" : (isBest ? "is-best" : "");
+      const pill = !c.eligible
+        ? `<span class="pill pill-off">${c.reasonOff}</span>`
+        : (isBest ? `<span class="pill pill-best">最有利</span>` : "");
+      const diff = tax20 - c.tax;
+      rowsHtml += `
+        <tr class="${trCls}">
+          <td>${c.name} ${pill}</td>
+          <td><strong>${c.eligible ? fmtYen(c.tax) : "-"}</strong></td>
+          <td>${c.eligible ? fmtSignedDiff(diff) : "-"}</td>
+          <td>${c.eligible ? "+" + c.passThrough.toFixed(2) + "%" : "-"}</td>
+        </tr>
+      `;
+    });
+    document.getElementById("compareBody").innerHTML = rowsHtml;
+
+    // 移行アドバイス
+    const advEl = document.getElementById("transitionAdvice");
+    if (best.id === "simple") {
+      advEl.innerHTML = `<strong>簡易課税への切替判定</strong>：みなし仕入率 ${Math.round(deemedRate * 100)}% が実額仕入より有利なため、<strong>簡易課税</strong>が最有力です。2割特例または3割特例の翌課税期間から簡易課税へ移る場合は、<strong>その翌期間の確定申告期限まで</strong>に「簡易課税制度選択届出書」を提出できる緩和措置の対象になるか確認してください。`;
+    } else if (best.id === "tax30") {
+      advEl.innerHTML = `<strong>3割特例の活用判定</strong>：個人事業主の2027・2028年分は事前届出不要で<strong>3割特例（納税額 ${fmtYen(tax30)}）</strong>が使えます。第5〜6種などみなし仕入率が低い業種や経費が少ない方は、2028年までは3割特例を使い、終了する2029年分から簡易課税へ移る判断が合理的です。`;
+    } else {
+      advEl.innerHTML = `<strong>原則課税（実額計算）判定</strong>：課税仕入割合が高いため、<strong>原則課税（${fmtYen(taxGeneral)}）</strong>が有利です。インボイス未登録先からの仕入割合（${100 - regRatioPct}%）に対する経過控除率は ${year}年ベースで約 <strong>${Math.round(unregCredit * 100)}%</strong> として計算しています。`;
+    }
+
+    // 詳細メモ
+    document.getElementById("detailNotes").innerHTML = `
+      <ul style="margin:0 0 0 18px;padding:0;">
+        <li>税抜売上：<strong>${fmtYen(netSales)}</strong>（税込目安：${fmtYen(grossSales)}）／ 売上消費税：<strong>${fmtYen(salesTax)}</strong></li>
+        <li>税抜課税仕入：<strong>${fmtYen(netExpense)}</strong>（登録先 ${regRatioPct}% ＋ 未登録先 ${100 - regRatioPct}% × ${year}年経過控除 ${Math.round(unregCredit * 1000) / 10}%）</li>
+        <li>控除対象仕入税額（原則課税時）：<strong>${fmtYen(creditableExpTax)}</strong></li>
+        <li>価格転嫁率の意味：値上げ分にかかる10%の消費税も差し引いた上で、<strong>2割特例時代の手取り額を維持するのに必要な単価アップ率</strong>です。</li>
+      </ul>
+    `;
+
+    // コピペ用メモ
+    document.getElementById("memoBox").textContent = [
+      `【${year}年 インボイス税負担＆価格改定検討メモ（${entity === "sole" ? "個人事業主" : "法人"}）】`,
+      `- 想定年間売上（税抜）: ${fmtYen(netSales)} / 課税仕入: ${fmtYen(netExpense)}（登録先 ${regRatioPct}%）`,
+      `- 2割特例（参考）: ${fmtYen(tax20)}`,
+      is30Eligible ? `- 3割特例（個人限定）: ${fmtYen(tax30)}（手取り維持転嫁率 +${candidates[0].passThrough.toFixed(2)}%）` : `- 3割特例: 対象外`,
+      `- 簡易課税（みなし${Math.round(deemedRate * 100)}%）: ${fmtYen(taxSimple)}（転嫁率 +${candidates[1].passThrough.toFixed(2)}%）`,
+      `- 原則課税: ${fmtYen(taxGeneral)}（転嫁率 +${candidates[2].passThrough.toFixed(2)}%）`,
+      `- 最有利候補: ${best.name}`,
+      "",
+      "※簡易課税制度選択届出書の提出期限（特例翌期間の申告期限緩和の適用可否）および基準期間売上1,000万円要件を税理士/国税庁案内で確認する。"
+    ].join("\n");
+  };
+
+  window.copyMemo = function () {
+    const text = document.getElementById("memoBox").textContent;
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(text).then(() => {
+        document.getElementById("copyStatus").textContent = "クリップボードにコピーしました！";
+      });
+    } else {
+      const ta = document.createElement("textarea");
+      ta.value = text;
+      document.body.appendChild(ta);
+      ta.select();
+      document.execCommand("copy");
+      document.body.removeChild(ta);
+      document.getElementById("copyStatus").textContent = "コピーしました！";
+    }
+  };
+
+  recalc();
+})();
+</script>
+
+<!-- WEB_DEMO_BOTTOM_CTA -->
+<section style="max-width:1160px;margin:24px auto 40px;padding:22px 24px;background:linear-gradient(135deg,#0f172a,#1e293b);border:1px solid #334155;border-radius:14px;color:#f1f5f9;font-family:system-ui,-apple-system,sans-serif;"><div style="display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:16px;"><div style="max-width:740px;"><div style="font-size:12px;color:#38bdf8;font-weight:700;margin-bottom:4px;">AI AUTO LAB — 次のステップ</div><h3 style="margin:0 0 6px;font-size:18px;color:#ffffff;">インボイス『2割特例終了→3割特例／簡易／原則』3方式比較シミュレーター をもっと実務で使い倒す</h3><p style="margin:0;font-size:13.5px;color:#cbd5e1;">日々の明細CSV整理・freee/弥生変換・電帳法リネームもまとめて時短するなら『ローカル経理クリーナーPro（¥500）』</p></div><div style="display:flex;flex-wrap:wrap;gap:10px;"><a href="https://ochioyoutube.booth.pm/items/9352012" target="_blank" rel="noopener" style="background:#10b981;color:#022c22;text-decoration:none;font-weight:700;padding:11px 18px;border-radius:8px;font-size:14px;">関連：ローカル経理クリーナーPro（¥500） を見る</a></div></div></section>
+</body>
+</html>

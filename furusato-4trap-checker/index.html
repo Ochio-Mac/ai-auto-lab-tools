@@ -1,0 +1,782 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>2026年税制改正対応｜副業・個人事業主のふるさと納税 上限ズレ＆4大トラップチェッカー（0円ローカルHTML）</title>
+<style>
+  :root {
+    --bg: #0b1120;
+    --surface: #111827;
+    --panel: #1e293b;
+    --panel-2: #0f172a;
+    --border: #334155;
+    --text: #f1f5f9;
+    --muted: #94a3b8;
+    --accent: #10b981;
+    --accent-2: #38bdf8;
+    --gold: #f59e0b;
+    --danger: #ef4444;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Hiragino Kaku Gothic ProN", "Yu Gothic UI", "Meiryo", sans-serif;
+    background: radial-gradient(circle at 12% 0%, rgba(16, 185, 129, 0.12), transparent 36%),
+                radial-gradient(circle at 88% 5%, rgba(245, 158, 11, 0.10), transparent 34%),
+                var(--bg);
+    color: var(--text);
+    line-height: 1.6;
+  }
+  header {
+    background: linear-gradient(135deg, #064e3b 0%, #0f172a 58%, #1e293b 100%);
+    border-bottom: 1px solid var(--border);
+    padding: 20px 20px;
+  }
+  .header-inner {
+    max-width: 1180px;
+    margin: 0 auto;
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: center;
+    gap: 12px;
+  }
+  h1 {
+    margin: 0 0 4px;
+    font-size: 20px;
+    line-height: 1.35;
+  }
+  .sub {
+    margin: 0;
+    font-size: 13px;
+    color: #cbd5e1;
+  }
+  .badges {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+  .badge {
+    display: inline-flex;
+    align-items: center;
+    padding: 4px 10px;
+    border-radius: 999px;
+    font-size: 12px;
+    font-weight: 700;
+    background: rgba(16, 185, 129, 0.18);
+    color: #6ee7b7;
+    border: 1px solid rgba(16, 185, 129, 0.45);
+  }
+  .badge-warn {
+    background: rgba(245, 158, 11, 0.16);
+    color: #fcd34d;
+    border-color: rgba(245, 158, 11, 0.45);
+  }
+  main {
+    max-width: 1180px;
+    margin: 20px auto;
+    padding: 0 16px 48px;
+    display: grid;
+    gap: 18px;
+  }
+  .preset-bar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+    background: var(--panel-2);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 12px 14px;
+  }
+  .preset-bar span {
+    font-size: 12.5px;
+    color: var(--muted);
+    font-weight: 700;
+    margin-right: 4px;
+  }
+  button {
+    font-family: inherit;
+    cursor: pointer;
+    border: 1px solid var(--border);
+    background: var(--panel);
+    color: var(--text);
+    border-radius: 8px;
+    padding: 7px 12px;
+    font-size: 12.5px;
+    font-weight: 600;
+    transition: 0.15s ease;
+  }
+  button:hover { border-color: var(--accent-2); background: #263449; }
+  .btn-primary {
+    background: var(--accent);
+    color: #022c22;
+    border-color: var(--accent);
+    font-weight: 700;
+  }
+  .btn-primary:hover { background: #34d399; border-color: #34d399; }
+  .grid-2 {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(340px, 1fr));
+    gap: 18px;
+  }
+  .card {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 18px;
+  }
+  .card h2 {
+    margin: 0 0 14px;
+    font-size: 16px;
+    color: #f8fafc;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+  }
+  .field {
+    margin-bottom: 13px;
+  }
+  .field label {
+    display: block;
+    font-size: 13px;
+    font-weight: 700;
+    color: #e2e8f0;
+    margin-bottom: 5px;
+  }
+  .field small {
+    display: block;
+    font-size: 11.5px;
+    color: var(--muted);
+    margin-top: 3px;
+  }
+  input[type="number"], select, textarea {
+    width: 100%;
+    padding: 9px 11px;
+    border-radius: 8px;
+    border: 1px solid var(--border);
+    background: var(--panel-2);
+    color: var(--text);
+    font-size: 14px;
+    font-family: inherit;
+  }
+  input:focus, select:focus, textarea:focus {
+    outline: none;
+    border-color: var(--accent);
+  }
+  .inline-2 {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+  }
+  .kpi-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+    gap: 12px;
+    margin-bottom: 14px;
+  }
+  .kpi {
+    background: var(--panel-2);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 13px;
+  }
+  .kpi .label { font-size: 11.5px; color: var(--muted); margin-bottom: 4px; }
+  .kpi .val { font-size: 22px; font-weight: 800; color: #f8fafc; }
+  .kpi .val.good { color: #34d399; }
+  .kpi .val.warn { color: #fbbf24; }
+  .kpi .val.danger { color: #f87171; }
+  .kpi .note { font-size: 11px; color: #94a3b8; margin-top: 3px; }
+  .alert-list {
+    display: grid;
+    gap: 10px;
+  }
+  .alert {
+    border-radius: 10px;
+    padding: 12px 14px;
+    border: 1px solid;
+    font-size: 13px;
+  }
+  .alert-danger {
+    background: rgba(239, 68, 68, 0.12);
+    border-color: rgba(239, 68, 68, 0.45);
+    color: #fecaca;
+  }
+  .alert-warn {
+    background: rgba(245, 158, 11, 0.12);
+    border-color: rgba(245, 158, 11, 0.45);
+    color: #fde68a;
+  }
+  .alert-ok {
+    background: rgba(16, 185, 129, 0.12);
+    border-color: rgba(16, 185, 129, 0.45);
+    color: #a7f3d0;
+  }
+  .alert-info {
+    background: rgba(56, 189, 248, 0.10);
+    border-color: rgba(56, 189, 248, 0.38);
+    color: #bae6fd;
+  }
+  .alert strong { display: block; margin-bottom: 3px; font-size: 13.5px; }
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 13px;
+  }
+  th, td {
+    text-align: left;
+    padding: 8px 10px;
+    border-bottom: 1px solid var(--border);
+  }
+  th { color: var(--muted); font-weight: 700; width: 48%; }
+  .prompt-box {
+    background: var(--panel-2);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 12px;
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    font-size: 12.5px;
+    white-space: pre-wrap;
+    color: #e2e8f0;
+  }
+  .disclaimer {
+    background: rgba(15, 23, 42, 0.9);
+    border: 1px solid #475569;
+    border-radius: 12px;
+    padding: 14px 16px;
+    font-size: 12.5px;
+    color: #cbd5e1;
+  }
+  @media (max-width: 640px) {
+    .inline-2 { grid-template-columns: 1fr; }
+  }
+</style>
+</head>
+<body>
+<!-- WEB_DEMO_TOP_BAR -->
+<div style="background:#020617;border-bottom:1px solid #1e293b;padding:10px 16px;font-family:system-ui,-apple-system,sans-serif;font-size:13px;color:#e2e8f0;display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px;"><div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;"><a href="../index.html" style="color:#38bdf8;text-decoration:none;font-weight:700;">← AI Auto Lab 無料Webツール一覧</a><span style="background:rgba(16,185,129,0.18);color:#6ee7b7;border:1px solid rgba(16,185,129,0.45);padding:2px 9px;border-radius:999px;font-size:11px;font-weight:700;">ログイン不要・外部送信ゼロ（ブラウザ完結）</span></div><div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;"><a href="https://note.com/holy_broom1209/n/ne9f2d8d300ec" target="_blank" rel="noopener" style="color:#cbd5e1;text-decoration:underline;">使い方・解説（note）</a><a href="https://ochioyoutube.booth.pm/items/9352012" target="_blank" rel="noopener" style="background:#f59e0b;color:#1e293b;text-decoration:none;font-weight:700;padding:5px 12px;border-radius:6px;font-size:12px;">関連：ローカル経理クリーナーPro（¥500）</a></div></div>
+
+<header>
+  <div class="header-inner">
+    <div>
+      <h1>2026年税制改正対応｜副業・個人事業主 ふるさと納税 4大トラップ＆上限ズレチェッカー</h1>
+      <p class="sub">令和8年（2026年）分の基礎控除・給与所得控除引き上げ × 副業20万以下/赤字 × ワンストップ無効化をブラウザ完結で点検</p>
+    </div>
+    <div class="badges">
+      <span class="badge">完全オフライン・外部送信ゼロ</span>
+      <span class="badge badge-warn">12/31 駆け込み前の安全確認用</span>
+    </div>
+  </div>
+</header>
+
+<main>
+  <section class="preset-bar">
+    <span>1クリック試算プリセット：</span>
+    <button type="button" onclick="applyPreset('side_under20')">会社員600万＋副業黒字18万（20万以下）</button>
+    <button type="button" onclick="applyPreset('side_loss')">会社員550万＋副業赤字30万</button>
+    <button type="button" onclick="applyPreset('freelance_onestop')">個人事業主・青色65万・ワンストップ済</button>
+    <button type="button" onclick="applyPreset('boundary_2026')">会社員350万・2026税制改正境界チェック</button>
+  </section>
+
+  <section class="grid-2">
+    <div class="card">
+      <h2>1. あなたの2026年見込み条件を入力</h2>
+
+      <div class="field">
+        <label for="workType">働き方・申告区分</label>
+        <select id="workType" onchange="recalc()">
+          <option value="employee_side">会社員＋副業あり（給与＋副業所得）</option>
+          <option value="freelance">個人事業主・フリーランス（事業所得中心）</option>
+          <option value="employee_only">会社員のみ（副業なし・2026税制改正確認）</option>
+        </select>
+      </div>
+
+      <div class="inline-2">
+        <div class="field" id="salaryField">
+          <label for="salaryYen">給与収入（額面・万円）</label>
+          <input type="number" id="salaryYen" value="600" min="0" max="5000" step="10" oninput="recalc()">
+          <small>源泉徴収票の「支払金額」目安</small>
+        </div>
+        <div class="field" id="sideField">
+          <label for="sideIncomeYen">副業・事業所得（万円 / 赤字はマイナス）</label>
+          <input type="number" id="sideIncomeYen" value="18" min="-2000" max="5000" step="1" oninput="recalc()">
+          <small>売上−経費（青色控除前）を入力</small>
+        </div>
+      </div>
+
+      <div class="inline-2">
+        <div class="field">
+          <label for="sideCategory">副業・事業の種類（損益通算判定）</label>
+          <select id="sideCategory" onchange="recalc()">
+            <option value="business">事業所得（帳簿保存あり等）</option>
+            <option value="misc">雑所得（副業の単発報酬等）</option>
+          </select>
+          <small>雑所得の赤字は給与と損益通算不可</small>
+        </div>
+        <div class="field">
+          <label for="blueDeduction">青色申告特別控除</label>
+          <select id="blueDeduction" onchange="recalc()">
+            <option value="0">なし（白色申告・雑所得）</option>
+            <option value="10">10万円控除</option>
+            <option value="65">65万円控除（e-Tax等）</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="inline-2">
+        <div class="field">
+          <label for="familyType">家族・扶養構成（2026改正目安）</label>
+          <select id="familyType" onchange="recalc()">
+            <option value="single">独身 または 共働き（税法上の扶養なし）</option>
+            <option value="spouse">配偶者控除あり（給与136万/所得62万以下目安）</option>
+            <option value="dependent1">扶養親族1人あり（一般・16歳以上）</option>
+          </select>
+        </div>
+        <div class="field">
+          <label for="socialRate">社会保険料・その他控除の割合目安（%）</label>
+          <input type="number" id="socialRate" value="15" min="0" max="40" step="1" oninput="recalc()">
+          <small>会社員は給与の約14〜15%が標準目安</small>
+        </div>
+      </div>
+
+      <div class="inline-2">
+        <div class="field">
+          <label for="onestopStatus">ワンストップ特例の状況</label>
+          <select id="onestopStatus" onchange="recalc()">
+            <option value="not_used">未申請（確定申告でまとめて申告予定）</option>
+            <option value="applied">すでにワンストップ申請済み（または予定）</option>
+          </select>
+        </div>
+        <div class="field">
+          <label for="donatedYen">今年すでに寄付した合計額（円）</label>
+          <input type="number" id="donatedYen" value="30000" min="0" max="5000000" step="1000" oninput="recalc()">
+        </div>
+      </div>
+
+      <div class="field">
+        <label for="otherFiling">医療費控除・住宅ローン初年度など他の確定申告予定</label>
+        <select id="otherFiling" onchange="recalc()">
+          <option value="no">なし</option>
+          <option value="yes">あり（確定申告する予定）</option>
+        </select>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>2. 2026年概算シミュレーション結果（参考目安）</h2>
+
+      <div class="kpi-grid">
+        <div class="kpi">
+          <div class="label">2026年 控除上限目安</div>
+          <div class="val good" id="kpiLimit">-</div>
+          <div class="note" id="kpiSafeNote">安全圏（85%ライン）：-</div>
+        </div>
+        <div class="kpi">
+          <div class="label">あと寄付できる目安</div>
+          <div class="val" id="kpiRemaining">-</div>
+          <div class="note" id="kpiAlreadyNote">既寄付額：-</div>
+        </div>
+        <div class="kpi">
+          <div class="label">令和7年基準との差（改正影響）</div>
+          <div class="val warn" id="kpiDiff">-</div>
+          <div class="note" id="kpiRateNote">所得税率：-</div>
+        </div>
+      </div>
+
+      <h3 style="margin: 10px 0 8px; font-size: 14px; color: #e2e8f0;">4大トラップ診断結果</h3>
+      <div class="alert-list" id="trapList"></div>
+    </div>
+  </section>
+
+  <section class="grid-2">
+    <div class="card">
+      <h2>3. 計算内訳（2026年令和8年分 改正ベース概算）</h2>
+      <table>
+        <tbody id="breakdownBody"></tbody>
+      </table>
+      <p style="font-size:12px;color:#94a3b8;margin:10px 0 0;">
+        ※ 計算構造：2026年（令和8年）分の所得税は基礎控除（本則62万〜最大104万）・給与所得控除（最低保障74万）の引き上げを反映し、個人住民税の基礎控除は43万円据え置きとして住民税所得割ベースの上限額を概算しています。
+      </p>
+    </div>
+
+    <div class="card">
+      <h2>
+        <span>4. 外部AI・税理士相談用サマリー（個人情報なし）</span>
+        <button type="button" class="btn-primary" onclick="copySafeSummary()">コピーする</button>
+      </h2>
+      <p style="font-size:12.5px;color:#cbd5e1;margin:0 0 10px;">
+        氏名・住所・勤務先を含まないため、ChatGPT/Claudeや相談メモにそのまま貼り付けて確認材料にできます。
+      </p>
+      <div class="prompt-box" id="safePromptBox"></div>
+      <div id="copyStatus" style="font-size:12px;color:#34d399;margin-top:8px;min-height:18px;"></div>
+    </div>
+  </section>
+
+  <section class="disclaimer">
+    <strong>【免責事項（税理士法52条に基づくご案内）】</strong>
+    本ツールは、2026年（令和8年）分税制改正およびふるさと納税の一般的な計算構造に基づく<strong>概算参考シミュレーター</strong>であり、個別の税務相談・税務判断を行うものではありません。社会保険料・iDeCo・生命保険料控除・医療費控除・住宅ローン控除・株式譲渡所得等の有無により実際の上限額は変動します。年末（12/31）の最終寄付前には、必ず総務省案内・各ふるさと納税ポータルの詳細シミュレーター（源泉徴収票等ベース）、国税庁案内、または税理士にご確認ください。
+  </section>
+</main>
+
+<script>
+(function () {
+  function fmtYen(v) {
+    return Math.round(v).toLocaleString("ja-JP") + "円";
+  }
+
+  // 令和8年分（2026年分）給与所得控除（最低保障74万円モデル）
+  function calcSalaryDeduction2026(salaryYen) {
+    if (salaryYen <= 0) return 0;
+    if (salaryYen <= 1900000) return Math.min(salaryYen, 740000);
+    if (salaryYen <= 3600000) return Math.floor(salaryYen * 0.3 + 80000);
+    if (salaryYen <= 6600000) return Math.floor(salaryYen * 0.2 + 440000);
+    if (salaryYen <= 8500000) return Math.floor(salaryYen * 0.1 + 1100000);
+    return 1950000;
+  }
+
+  // 令和7年分比較用（最低保障65万円モデル）
+  function calcSalaryDeduction2025(salaryYen) {
+    if (salaryYen <= 0) return 0;
+    if (salaryYen <= 1900000) return Math.min(salaryYen, 650000);
+    if (salaryYen <= 3600000) return Math.floor(salaryYen * 0.3 + 80000);
+    if (salaryYen <= 6600000) return Math.floor(salaryYen * 0.2 + 440000);
+    if (salaryYen <= 8500000) return Math.floor(salaryYen * 0.1 + 1100000);
+    return 1950000;
+  }
+
+  // 令和8年分（2026年分）所得税基礎控除の段階近似（合計所得金額ベース）
+  function calcBasicIncomeDeduction2026(totalIncome) {
+    if (totalIncome <= 1320000) return 1040000;
+    if (totalIncome <= 3360000) return 880000;
+    if (totalIncome <= 4890000) return 680000;
+    if (totalIncome <= 6550000) return 630000;
+    if (totalIncome <= 23500000) return 620000;
+    if (totalIncome <= 24000000) return 480000;
+    if (totalIncome <= 24500000) return 320000;
+    if (totalIncome <= 25000000) return 160000;
+    return 0;
+  }
+
+  // 令和7年分 比較用基礎控除（最大95万/本則58万モデル）
+  function calcBasicIncomeDeduction2025(totalIncome) {
+    if (totalIncome <= 1320000) return 950000;
+    if (totalIncome <= 3360000) return 880000;
+    if (totalIncome <= 4890000) return 680000;
+    if (totalIncome <= 6550000) return 630000;
+    if (totalIncome <= 23500000) return 580000;
+    if (totalIncome <= 24000000) return 480000;
+    if (totalIncome <= 24500000) return 320000;
+    if (totalIncome <= 25000000) return 160000;
+    return 0;
+  }
+
+  function getMarginalIncomeTaxRate(taxableIncome) {
+    if (taxableIncome <= 0) return 0;
+    if (taxableIncome <= 1950000) return 0.05;
+    if (taxableIncome <= 3300000) return 0.10;
+    if (taxableIncome <= 6950000) return 0.20;
+    if (taxableIncome <= 9000000) return 0.23;
+    if (taxableIncome <= 18000000) return 0.33;
+    if (taxableIncome <= 40000000) return 0.40;
+    return 0.45;
+  }
+
+  function computeModel(params, is2026) {
+    const salDed = is2026 ? calcSalaryDeduction2026(params.salary) : calcSalaryDeduction2025(params.salary);
+    const salaryIncome = Math.max(0, params.salary - salDed);
+
+    let effectiveSideIncome = 0;
+    if (params.workType !== "employee_only") {
+      if (params.sideRaw >= 0) {
+        effectiveSideIncome = Math.max(0, params.sideRaw - params.blueDed);
+      } else {
+        // 赤字の場合：事業所得のみ給与と損益通算可能（雑所得は0扱い）
+        effectiveSideIncome = params.sideCategory === "business" ? params.sideRaw : 0;
+      }
+    }
+
+    const totalIncome = Math.max(0, salaryIncome + effectiveSideIncome);
+    const socialBase = params.workType === "freelance" ? totalIncome : params.salary;
+    const socialDed = Math.max(0, Math.round(socialBase * (params.socialRate / 100)));
+
+    let familyIncomeDed = 0;
+    let familyResDed = 0;
+    if (params.familyType === "spouse" || params.familyType === "dependent1") {
+      familyIncomeDed = 380000;
+      familyResDed = 330000;
+    }
+
+    const basicIncomeDed = is2026 ? calcBasicIncomeDeduction2026(totalIncome) : calcBasicIncomeDeduction2025(totalIncome);
+    const basicResDed = 430000; // 個人住民税基礎控除は43万円据え置き
+
+    const taxableIncomeTax = Math.max(0, totalIncome - socialDed - familyIncomeDed - basicIncomeDed);
+    const taxableResTax = Math.max(0, totalIncome - socialDed - familyResDed - basicResDed);
+
+    const resIncomeLevy = Math.floor(taxableResTax * 0.10);
+    const marginalRate = getMarginalIncomeTaxRate(taxableIncomeTax);
+
+    // ふるさと納税控除上限概算式: 住民税所得割 × 20% / (0.90 - 所得税率×1.021) + 2,000
+    let limit = 0;
+    if (resIncomeLevy > 0 && marginalRate > 0) {
+      const denom = 0.90 - marginalRate * 1.021;
+      limit = Math.floor((resIncomeLevy * 0.20) / denom) + 2000;
+    } else if (resIncomeLevy > 0 && marginalRate === 0) {
+      // 所得税非課税でも住民税所得割がある場合は住民税基本分+特例分のみ
+      limit = Math.floor((resIncomeLevy * 0.20) / 0.90) + 2000;
+    }
+
+    return {
+      salDed,
+      salaryIncome,
+      effectiveSideIncome,
+      totalIncome,
+      socialDed,
+      basicIncomeDed,
+      taxableIncomeTax,
+      taxableResTax,
+      resIncomeLevy,
+      marginalRate,
+      limit: Math.max(0, limit),
+    };
+  }
+
+  window.applyPreset = function (key) {
+    if (key === "side_under20") {
+      document.getElementById("workType").value = "employee_side";
+      document.getElementById("salaryYen").value = 600;
+      document.getElementById("sideIncomeYen").value = 18;
+      document.getElementById("sideCategory").value = "misc";
+      document.getElementById("blueDeduction").value = "0";
+      document.getElementById("familyType").value = "single";
+      document.getElementById("socialRate").value = 15;
+      document.getElementById("onestopStatus").value = "applied";
+      document.getElementById("donatedYen").value = 40000;
+      document.getElementById("otherFiling").value = "no";
+    } else if (key === "side_loss") {
+      document.getElementById("workType").value = "employee_side";
+      document.getElementById("salaryYen").value = 550;
+      document.getElementById("sideIncomeYen").value = -30;
+      document.getElementById("sideCategory").value = "business";
+      document.getElementById("blueDeduction").value = "0";
+      document.getElementById("familyType").value = "single";
+      document.getElementById("socialRate").value = 15;
+      document.getElementById("onestopStatus").value = "applied";
+      document.getElementById("donatedYen").value = 60000;
+      document.getElementById("otherFiling").value = "no";
+    } else if (key === "freelance_onestop") {
+      document.getElementById("workType").value = "freelance";
+      document.getElementById("salaryYen").value = 0;
+      document.getElementById("sideIncomeYen").value = 480;
+      document.getElementById("sideCategory").value = "business";
+      document.getElementById("blueDeduction").value = "65";
+      document.getElementById("familyType").value = "single";
+      document.getElementById("socialRate").value = 14;
+      document.getElementById("onestopStatus").value = "applied";
+      document.getElementById("donatedYen").value = 35000;
+      document.getElementById("otherFiling").value = "no";
+    } else if (key === "boundary_2026") {
+      document.getElementById("workType").value = "employee_only";
+      document.getElementById("salaryYen").value = 350;
+      document.getElementById("sideIncomeYen").value = 0;
+      document.getElementById("sideCategory").value = "business";
+      document.getElementById("blueDeduction").value = "0";
+      document.getElementById("familyType").value = "single";
+      document.getElementById("socialRate").value = 15;
+      document.getElementById("onestopStatus").value = "not_used";
+      document.getElementById("donatedYen").value = 20000;
+      document.getElementById("otherFiling").value = "no";
+    }
+    recalc();
+  };
+
+  window.recalc = function () {
+    const workType = document.getElementById("workType").value;
+    const salaryMan = parseFloat(document.getElementById("salaryYen").value) || 0;
+    const sideMan = parseFloat(document.getElementById("sideIncomeYen").value) || 0;
+    const sideCategory = document.getElementById("sideCategory").value;
+    const blueDedMan = parseInt(document.getElementById("blueDeduction").value, 10) || 0;
+    const familyType = document.getElementById("familyType").value;
+    const socialRate = parseFloat(document.getElementById("socialRate").value) || 0;
+    const onestopStatus = document.getElementById("onestopStatus").value;
+    const donatedYen = parseFloat(document.getElementById("donatedYen").value) || 0;
+    const otherFiling = document.getElementById("otherFiling").value;
+
+    document.getElementById("salaryField").style.opacity = workType === "freelance" ? "0.45" : "1";
+    document.getElementById("sideField").style.opacity = workType === "employee_only" ? "0.45" : "1";
+
+    const params = {
+      workType,
+      salary: workType === "freelance" ? 0 : Math.max(0, salaryMan * 10000),
+      sideRaw: workType === "employee_only" ? 0 : sideMan * 10000,
+      sideCategory,
+      blueDed: workType === "employee_only" ? 0 : blueDedMan * 10000,
+      familyType,
+      socialRate,
+    };
+
+    const res2026 = computeModel(params, true);
+    const res2025 = computeModel(params, false);
+
+    const safeLimit = Math.floor(res2026.limit * 0.85);
+    const remaining = res2026.limit - donatedYen;
+    const diff = res2026.limit - res2025.limit;
+
+    document.getElementById("kpiLimit").textContent = fmtYen(res2026.limit);
+    document.getElementById("kpiSafeNote").textContent = "安全圏（85%ライン）：" + fmtYen(safeLimit);
+
+    const remEl = document.getElementById("kpiRemaining");
+    if (remaining >= 0) {
+      remEl.textContent = fmtYen(remaining);
+      remEl.className = "val good";
+    } else {
+      remEl.textContent = "上限超過 " + fmtYen(Math.abs(remaining));
+      remEl.className = "val danger";
+    }
+    document.getElementById("kpiAlreadyNote").textContent = "既寄付額：" + fmtYen(donatedYen);
+
+    const diffEl = document.getElementById("kpiDiff");
+    diffEl.textContent = (diff >= 0 ? "+" : "") + fmtYen(diff);
+    diffEl.className = diff < 0 ? "val warn" : "val good";
+    document.getElementById("kpiRateNote").textContent = "所得税率：" + Math.round(res2026.marginalRate * 100) + "%";
+
+    // 4大トラップ判定
+    const alerts = [];
+
+    // 1. 副業20万以下トラップ
+    if (workType === "employee_side" && params.sideRaw > 0 && params.sideRaw <= 200000) {
+      alerts.push({
+        cls: "alert-warn",
+        title: "トラップ①：副業所得20万円以下でも住民税合算＆上限影響あり",
+        body: "所得税の確定申告が不要（20万円以下ルール）でも、住民税の申告（または医療費等で確定申告する際の合算）が必要です。副業分も合算して上限目安を確認してください。"
+      });
+    } else if (workType === "employee_side" && params.sideRaw > 200000) {
+      alerts.push({
+        cls: "alert-info",
+        title: "トラップ①確認：副業所得20万円超のため確定申告が原則必要",
+        body: "確定申告が必要になるため、下記のワンストップ特例無効化に必ずご注意ください。"
+      });
+    }
+
+    // 2. 副業赤字の損益通算トラップ
+    if (workType !== "employee_only" && params.sideRaw < 0) {
+      if (sideCategory === "business") {
+        alerts.push({
+          cls: "alert-danger",
+          title: "トラップ②：事業所得の赤字（損益通算）により上限額が下がります",
+          body: "給与所得から事業の赤字が差し引かれるため、給与だけの早見表どおりに寄付すると自己負担が2,000円を超えるリスクがあります。"
+        });
+      } else {
+        alerts.push({
+          cls: "alert-warn",
+          title: "トラップ②：雑所得の赤字は給与所得と損益通算できません",
+          body: "雑所得がマイナスの場合、税法上は給与所得と相殺されないため（所得0円扱い）、事業所得か雑所得かの区分を必ず確認してください。"
+        });
+      }
+    }
+
+    // 3. ワンストップ無効化トラップ
+    const needsFiling =
+      workType === "freelance" ||
+      (workType === "employee_side" && (params.sideRaw > 200000 || (params.sideRaw < 0 && sideCategory === "business"))) ||
+      otherFiling === "yes";
+
+    if (onestopStatus === "applied" && needsFiling) {
+      alerts.push({
+        cls: "alert-danger",
+        title: "トラップ③（最警戒）：確定申告をするとワンストップ特例は【全無効】になります！",
+        body: "すでに申請済みのワンストップ特例も含めて、今年の寄付分はすべて確定申告（寄附金控除）で再申告しないと控除を受けられません。寄附金受領証明書を手元に揃えてください。"
+      });
+    } else if (onestopStatus === "applied") {
+      alerts.push({
+        cls: "alert-ok",
+        title: "トラップ③確認：ワンストップ特例利用（確定申告しない前提）",
+        body: "6自治体以上への寄付や、年明けに医療費控除等で確定申告を行う場合は全無効になるためご注意ください。"
+      });
+    }
+
+    // 4. 2026年税制改正＆青色65万控除トラップ
+    if (diff < 0) {
+      alerts.push({
+        cls: "alert-warn",
+        title: "トラップ④：2026年（令和8年）税制改正で上限額が従来目安より下がる帯域です",
+        body: "所得税の基礎控除・給与所得控除引き上げにより所得税率が下がる一方、住民税基礎控除は43万円据え置きのため、前年までの早見表より上限が約" + fmtYen(Math.abs(diff)) + "下がる可能性があります。"
+      });
+    } else {
+      alerts.push({
+        cls: "alert-info",
+        title: "トラップ④確認：2026年税制改正＆控除後所得ベース",
+        body: "上限額は売上ではなく『必要経費＋青色特別控除（最大65万）を引いた後の所得』が基準です。年末の最終寄付は安全圏（85%ライン：" + fmtYen(safeLimit) + "）以内を目安にすると超過しにくくなります。"
+      });
+    }
+
+    if (remaining < 0) {
+      alerts.unshift({
+        cls: "alert-danger",
+        title: "⚠️ 既寄付額が概算上限を超過している可能性があります",
+        body: "入力条件ベースの上限目安（" + fmtYen(res2026.limit) + "）に対し、既寄付額（" + fmtYen(donatedYen) + "）が超過しています。追加寄付の前にポータル詳細計算や確定申告見込み額を再確認してください。"
+      });
+    }
+
+    const trapEl = document.getElementById("trapList");
+    trapEl.innerHTML = alerts.map(a =>
+      `<div class="alert ${a.cls}"><strong>${a.title}</strong><span>${a.body}</span></div>`
+    ).join("");
+
+    // 内訳テーブル
+    const rows = [
+      ["給与収入（入力）", fmtYen(params.salary)],
+      ["給与所得控除（2026改正目安）", fmtYen(res2026.salDed)],
+      ["副業・事業所得（青色控除・通算後）", fmtYen(res2026.effectiveSideIncome)],
+      ["合計所得金額（目安）", fmtYen(res2026.totalIncome)],
+      ["社会保険料控除（概算）", fmtYen(res2026.socialDed)],
+      ["所得税の基礎控除（2026改正目安）", fmtYen(res2026.basicIncomeDed)],
+      ["課税所得（所得税側 / 住民税側）", fmtYen(res2026.taxableIncomeTax) + " / " + fmtYen(res2026.taxableResTax)],
+      ["住民税 所得割額（10%概算）", fmtYen(res2026.resIncomeLevy)],
+      ["適用される限界所得税率", Math.round(res2026.marginalRate * 100) + "%（復興税込 " + (res2026.marginalRate * 102.1).toFixed(2) + "%）"],
+      ["ふるさと納税 控除上限目安（2026）", fmtYen(res2026.limit)],
+    ];
+    document.getElementById("breakdownBody").innerHTML = rows.map(([k, v]) =>
+      `<tr><th>${k}</th><td><strong>${v}</strong></td></tr>`
+    ).join("");
+
+    // 安全サマリー
+    const summaryText = [
+      "【2026年 ふるさと納税 年末最終確認サマリー（個人情報なし）】",
+      `- 区分: ${document.getElementById("workType").selectedOptions[0].text}`,
+      `- 概算合計所得: 約${Math.round(res2026.totalIncome / 10000)}万円（青色控除${blueDedMan}万円反映）`,
+      `- 2026年控除上限目安: ${fmtYen(res2026.limit)}（安全圏85%: ${fmtYen(safeLimit)}）`,
+      `- 既寄付額: ${fmtYen(donatedYen)} / 残り目安: ${remaining >= 0 ? fmtYen(remaining) : "超過"}`,
+      `- ワンストップ申請: ${onestopStatus === "applied" ? "申請済" : "未申請"} / 確定申告予定: ${needsFiling ? "あり" : "なし"}`,
+      "",
+      "※この条件で、12/31までに確認すべき書類（源泉徴収票・寄附金受領証明書・青色申告決算書等）や落とし穴があれば箇条書きで整理してください。"
+    ].join("\n");
+    document.getElementById("safePromptBox").textContent = summaryText;
+  };
+
+  window.copySafeSummary = function () {
+    const text = document.getElementById("safePromptBox").textContent;
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(text).then(() => {
+        document.getElementById("copyStatus").textContent = "クリップボードにコピーしました！";
+      });
+    } else {
+      const ta = document.createElement("textarea");
+      ta.value = text;
+      document.body.appendChild(ta);
+      ta.select();
+      document.execCommand("copy");
+      document.body.removeChild(ta);
+      document.getElementById("copyStatus").textContent = "コピーしました！";
+    }
+  };
+
+  recalc();
+})();
+</script>
+
+<!-- WEB_DEMO_BOTTOM_CTA -->
+<section style="max-width:1160px;margin:24px auto 40px;padding:22px 24px;background:linear-gradient(135deg,#0f172a,#1e293b);border:1px solid #334155;border-radius:14px;color:#f1f5f9;font-family:system-ui,-apple-system,sans-serif;"><div style="display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:16px;"><div style="max-width:740px;"><div style="font-size:12px;color:#38bdf8;font-weight:700;margin-bottom:4px;">AI AUTO LAB — 次のステップ</div><h3 style="margin:0 0 6px;font-size:18px;color:#ffffff;">ふるさと納税 上限ズレ＆4大トラップチェッカー（2026年税制改正対応） をもっと実務で使い倒す</h3><p style="margin:0;font-size:13.5px;color:#cbd5e1;">年末の確定申告・副業20万円判定をさらに時短したい方は『ローカル経理クリーナーPro（モニター¥500）』もどうぞ</p></div><div style="display:flex;flex-wrap:wrap;gap:10px;"><a href="https://ochioyoutube.booth.pm/items/9352012" target="_blank" rel="noopener" style="background:#10b981;color:#022c22;text-decoration:none;font-weight:700;padding:11px 18px;border-radius:8px;font-size:14px;">関連：ローカル経理クリーナーPro（¥500） を見る</a></div></div></section>
+</body>
+</html>
